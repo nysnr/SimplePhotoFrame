@@ -14,6 +14,14 @@
         "buildType": "apk"
       }
     },
+    "testflight": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_ENABLE_ADS": "test",
+        "EXPO_PUBLIC_ENABLE_INTERSTITIAL": "false"
+      }
+    },
     "simulator": {
       "ios": {
         "simulator": true

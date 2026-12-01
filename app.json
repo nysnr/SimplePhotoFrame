@@ -2,7 +2,7 @@
   "expo": {
     "name": "Simple-Photo-Frame",
     "slug": "PhotoFrameNew",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "sdkVersion": "54.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -54,7 +54,10 @@
         "projectId": "f21dcf70-be65-4d7a-b2e8-f3c73e29e65c"
       },
       "enableAdsMode": "true",
-      "adTestDeviceIds": []
+      "adTestDeviceIds": [
+        "DF9A9D91-C887-4578-8869-A877DBD45953",
+        "A7CBB30C-3540-4AA2-A1F9-FFD531E1C6F0"
+      ]
     }
   },
   "react-native-google-mobile-ads": {

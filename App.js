@@ -27,7 +27,7 @@ import { AdBanner, InterstitialManager } from './components/ads';
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
 import { runAttFlow, initializeMobileAds } from './utils/attManager';
-import useClockMovement, { getClockPlacement, getClockFontScale } from './utils/useClockMovement';
+import useClockMovement, { getClockPlacement, getClockFontScale, getBarClockLayout, shouldStackBarLayout, formatClockTime } from './utils/useClockMovement';
 import usePersistedState from './utils/usePersistedState';
 import useNightBrightness from './utils/useNightBrightness';
 import { activateKeepAwake, deactivateKeepAwake } from 'expo-keep-awake';
@@ -114,6 +114,11 @@ const translations = {
     'label.sizeMedium': 'Medium',
     'label.sizeLarge': 'Large',
     'label.sizeExtraLarge': 'Extra Large',
+    'settings.clockDisplayStyle': 'Display style',
+    'label.styleBox': 'Box',
+    'label.styleBar': 'Bar',
+    'label.secondsOn': 'Seconds on',
+    'label.secondsOff': 'Seconds off',
 
     'permission.title': '📷 Photo Access',
     'permission.message': 'To allow SimplePhotoFrame to access photos, enable photo permissions in your device settings.',
@@ -210,6 +215,11 @@ const translations = {
     'label.sizeMedium': '中サイズ',
     'label.sizeLarge': '大サイズ',
     'label.sizeExtraLarge': '特大サイズ',
+    'settings.clockDisplayStyle': '表示スタイル',
+    'label.styleBox': 'ボックス',
+    'label.styleBar': 'バー',
+    'label.secondsOn': '秒を表示',
+    'label.secondsOff': '秒を表示しない',
 
     'permission.title': '📷 写真へのアクセス',
     'permission.message': 'SimplePhotoFrameアプリが写真にアクセスするには、端末の設定で写真へのアクセス権限を許可してください。',
@@ -306,6 +316,11 @@ const translations = {
     'label.sizeMedium': '中',
     'label.sizeLarge': '大',
     'label.sizeExtraLarge': '特大',
+    'settings.clockDisplayStyle': '显示样式',
+    'label.styleBox': '方框',
+    'label.styleBar': '条形',
+    'label.secondsOn': '显示秒',
+    'label.secondsOff': '不显示秒',
 
     'permission.title': '📷 照片访问',
     'permission.message': '要允许 SimplePhotoFrame 访问照片，请在设备设置中启用照片权限。',
@@ -402,6 +417,11 @@ const translations = {
     'label.sizeMedium': 'Mediano',
     'label.sizeLarge': 'Grande',
     'label.sizeExtraLarge': 'Extragrande',
+    'settings.clockDisplayStyle': 'Estilo de visualización',
+    'label.styleBox': 'Caja',
+    'label.styleBar': 'Barra',
+    'label.secondsOn': 'Segundos activados',
+    'label.secondsOff': 'Segundos desactivados',
 
     'permission.title': '📷 Acceso a fotos',
     'permission.message': 'Para permitir que SimplePhotoFrame acceda a las fotos, habilita los permisos de fotos en la configuración del dispositivo.',
@@ -485,28 +505,47 @@ const getPreviewPhotos = () => ([
   },
 ]);
 
+// 背景マットの明暗判定に使う相対輝度（WCAG 2.x）。グラデーション下端は最も
+// 明るいため、そこを基準にすると白文字が読みにくいマットを確実に検出できる。
+const hexToLuminance = (hex) => {
+  const normalized = String(hex).replace('#', '');
+  const full = normalized.length === 3
+    ? normalized.split('').map((c) => c + c).join('')
+    : normalized;
+  const channel = (start) => {
+    const value = parseInt(full.slice(start, start + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+};
+
+// この輝度を超えるマットは明るい背景として扱い、濃色テキスト＋明るいプレートに切り替える。
+const LIGHT_MATTE_LUMINANCE_THRESHOLD = 0.15;
+
 const getTheme = (matteColor) => {
-  const isLight = matteColor === 'white';
+  const gradient = matteGradients[matteColor] || matteGradients.dark;
+  const isLight = hexToLuminance(gradient[gradient.length - 1]) > LIGHT_MATTE_LUMINANCE_THRESHOLD;
 
   return {
     isLight,
     textPrimary: isLight ? '#0F172A' : '#FFFFFF',
-    textSecondary: isLight ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.76)',
-    textMuted: isLight ? 'rgba(15,23,42,0.56)' : 'rgba(255,255,255,0.56)',
-    surface: isLight ? 'rgba(255,255,255,0.68)' : 'rgba(255,255,255,0.08)',
-    surfaceStrong: isLight ? 'rgba(255,255,255,0.84)' : 'rgba(255,255,255,0.14)',
-    surfaceSoft: isLight ? 'rgba(15,23,42,0.05)' : 'rgba(255,255,255,0.05)',
-    border: isLight ? 'rgba(15,23,42,0.10)' : 'rgba(255,255,255,0.12)',
+    textSecondary: isLight ? 'rgba(15,23,42,0.80)' : 'rgba(255,255,255,0.78)',
+    textMuted: isLight ? 'rgba(15,23,42,0.62)' : 'rgba(255,255,255,0.60)',
+    // 明るいマットではカードを不透明に近い白にして、濃色文字のコントラストを確保する。
+    surface: isLight ? 'rgba(255,255,255,0.90)' : 'rgba(255,255,255,0.08)',
+    surfaceStrong: isLight ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.14)',
+    surfaceSoft: isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.05)',
+    border: isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.12)',
     accent: isLight ? '#2563EB' : '#7C9CFF',
     accentStrong: isLight ? '#1D4ED8' : '#5B7CFA',
-    accentSoft: isLight ? 'rgba(37,99,235,0.14)' : 'rgba(124,156,255,0.20)',
-    iconButtonBg: isLight ? 'rgba(255,255,255,0.64)' : 'rgba(255,255,255,0.10)',
-    iconButtonBorder: isLight ? 'rgba(15,23,42,0.10)' : 'rgba(255,255,255,0.10)',
+    accentSoft: isLight ? 'rgba(37,99,235,0.16)' : 'rgba(124,156,255,0.20)',
+    iconButtonBg: isLight ? 'rgba(255,255,255,0.90)' : 'rgba(255,255,255,0.10)',
+    iconButtonBorder: isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.10)',
     cardShadow: '#000000',
-    photoLabelBg: isLight ? 'rgba(255,255,255,0.82)' : 'rgba(4,10,20,0.62)',
-    closeButtonBg: isLight ? 'rgba(255,255,255,0.82)' : 'rgba(0,0,0,0.54)',
+    photoLabelBg: isLight ? 'rgba(255,255,255,0.92)' : 'rgba(4,10,20,0.62)',
+    closeButtonBg: isLight ? 'rgba(255,255,255,0.94)' : 'rgba(0,0,0,0.54)',
     closeButtonText: isLight ? '#0F172A' : '#FFFFFF',
-    overlayStrong: isLight ? 'rgba(15,23,42,0.08)' : 'rgba(0,0,0,0.34)',
+    overlayStrong: isLight ? 'rgba(15,23,42,0.10)' : 'rgba(0,0,0,0.34)',
     disabled: isLight ? 'rgba(148,163,184,0.85)' : 'rgba(107,114,128,0.92)',
   };
 };
@@ -575,10 +614,21 @@ export default function App() {
     true,
     (value) => typeof value === 'boolean'
   );
+  const [clockDisplayStyle, setClockDisplayStyle, , resetClockDisplayStyle] = usePersistedState(
+    'simplephotoframe.clockDisplayStyle',
+    'box',
+    (value) => value === 'box' || value === 'bar'
+  );
+  const [showSeconds, setShowSeconds, , resetShowSeconds] = usePersistedState(
+    'simplephotoframe.showSeconds',
+    true,
+    (value) => typeof value === 'boolean'
+  );
   const [now, setNow] = useState(new Date());
   const clockMovement = useClockMovement(showSlideshow, now.getTime());
   const nightBrightness = useNightBrightness();
   const [clockAreaHeight, setClockAreaHeight] = useState(0);
+  const [slideshowPhotoAreaHeight, setSlideshowPhotoAreaHeight] = useState(0);
   const [showCloseButton, setShowCloseButton] = useState(true);
   // The adaptive banner reports its real height after it loads.  Keep this
   // separately so the slideshow content never occupies the banner's space.
@@ -598,13 +648,7 @@ export default function App() {
   const closeButtonTimer = useRef(null);
 
   // 時計・日付のフォーマット関数
-  const formatTime = () => {
-    const d = now;
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    const ss = String(d.getSeconds()).padStart(2, '0');
-    return `${hh}:${mm}:${ss}`;
-  };
+  const formatTime = () => formatClockTime(now, { showSeconds });
 
   const formatDate = () => {
     const d = now;
@@ -1208,6 +1252,8 @@ export default function App() {
             resetShowClock();
             resetShowDate();
             resetClockDateSize();
+            resetClockDisplayStyle();
+            resetShowSeconds();
             clockMovement.reset();
             nightBrightness.reset();
           },
@@ -1266,7 +1312,6 @@ export default function App() {
                     key={lang}
                     style={[
                       styles.languageButton,
-                      matteColor === 'white' && { backgroundColor: 'rgba(0,0,0,0.2)' },
                       currentLanguage === lang && styles.activeLanguageButton
                     ]}
                     onPress={() => changeLanguage(lang)}
@@ -1317,7 +1362,6 @@ export default function App() {
                     key={interval}
                     style={[
                       styles.intervalButton,
-                      matteColor === 'white' && { backgroundColor: 'rgba(0,0,0,0.2)' },
                       slideshowInterval === interval && styles.activeIntervalButton
                     ]}
                     onPress={() => {
@@ -1345,7 +1389,6 @@ export default function App() {
                 <TouchableOpacity
                   style={[
                     styles.languageButton,
-                    matteColor === 'white' && { backgroundColor: 'rgba(0,0,0,0.2)' },
                     showClock && styles.activeLanguageButton
                   ]}
                   onPress={() => setShowClock((prev) => !prev)}
@@ -1359,13 +1402,53 @@ export default function App() {
                 <TouchableOpacity
                   style={[
                     styles.languageButton,
-                    matteColor === 'white' && { backgroundColor: 'rgba(0,0,0,0.2)' },
                     showDate && styles.activeLanguageButton
                   ]}
                   onPress={() => setShowDate((prev) => !prev)}
                 >
                   <Text style={[styles.languageButtonText, showDate && styles.activeLanguageButtonText]}>
                     {showDate ? t('label.dateOn') : t('label.dateOff')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* 表示スタイル（ボックス / バー） */}
+              <Text style={[styles.settingLabel, { marginTop: 16 }]}>{t('settings.clockDisplayStyle')}</Text>
+              <View style={styles.languageButtons}>
+                {['box', 'bar'].map((style) => (
+                  <TouchableOpacity
+                    key={style}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: clockDisplayStyle === style }}
+                    style={[
+                      styles.languageButton,
+                      clockDisplayStyle === style && styles.activeLanguageButton
+                    ]}
+                    onPress={() => setClockDisplayStyle(style)}
+                  >
+                    <Text style={[
+                      styles.languageButtonText,
+                      clockDisplayStyle === style && styles.activeLanguageButtonText
+                    ]}>
+                      {style === 'box' ? t('label.styleBox') : t('label.styleBar')}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* 秒の表示オン/オフ（ボックス型・バー型で共通） */}
+              <View style={[styles.languageButtons, { marginTop: 16 }]}>
+                <TouchableOpacity
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: showSeconds }}
+                  style={[
+                    styles.languageButton,
+                    showSeconds && styles.activeLanguageButton
+                  ]}
+                  onPress={() => setShowSeconds((prev) => !prev)}
+                >
+                  <Text style={[styles.languageButtonText, showSeconds && styles.activeLanguageButtonText]}>
+                    {showSeconds ? t('label.secondsOn') : t('label.secondsOff')}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1403,7 +1486,6 @@ export default function App() {
                     key={sz}
                     style={[
                       styles.languageButton,
-                      matteColor === 'white' && { backgroundColor: 'rgba(0,0,0,0.2)' },
                       clockDateSize === sz && styles.activeLanguageButton
                     ]}
                     onPress={() => setClockDateSize(sz)}
@@ -1579,13 +1661,13 @@ export default function App() {
                   <Text style={styles.settingLabel}>{t('help.legal')}</Text>
                   <View style={styles.languageButtons}>
                     <TouchableOpacity
-                      style={[styles.languageButton, matteColor === 'white' && { backgroundColor: 'rgba(0,0,0,0.2)' }]}
+                      style={styles.languageButton}
                       onPress={() => setHelpSection('privacy')}
                     >
                       <Text style={styles.languageButtonText}>{t('help.privacyPolicy')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={[styles.languageButton, matteColor === 'white' && { backgroundColor: 'rgba(0,0,0,0.2)' }]}
+                      style={styles.languageButton}
                       onPress={() => setHelpSection('terms')}
                     >
                       <Text style={styles.languageButtonText}>{t('help.termsOfService')}</Text>
@@ -1688,17 +1770,22 @@ export default function App() {
     const currentPhoto = selectedPhotos[currentSlideIndex];
     const resizeMode = 'contain';
     const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+    const fontScale = Dimensions.get('window').fontScale || 1;
     const clockFontScale = getClockFontScale(
       clockAreaHeight,
       showClock ? styles.clockText.fontSize : 0,
       showDate ? styles.dateText.fontSize : 0,
-      Dimensions.get('window').fontScale || 1,
+      fontScale,
     );
     const maxW = screenOrientation === 'portrait' ? screenWidth * 0.95 : screenWidth * 0.90;
     const slideshowContentHeight = Math.max(1, screenHeight - slideshowAdHeight);
+    // Bar style shrinks the photo area, so measure the real photo region when available.
+    const availablePhotoHeight = slideshowPhotoAreaHeight > 0
+      ? slideshowPhotoAreaHeight
+      : slideshowContentHeight;
     const maxH = screenOrientation === 'portrait'
-      ? slideshowContentHeight * 0.92
-      : slideshowContentHeight * 0.96;
+      ? availablePhotoHeight * 0.92
+      : availablePhotoHeight * 0.96;
     let frameW = maxW;
     let frameH = maxH;
     if (currentPhoto?.width && currentPhoto?.height) {
@@ -1706,6 +1793,52 @@ export default function App() {
       frameW = Math.round(currentPhoto.width * scale);
       frameH = Math.round(currentPhoto.height * scale);
     }
+
+    // Bar style: a single row (or two rows when it would not fit) above the banner.
+    const isBarStyle = clockDisplayStyle === 'bar';
+    const showBarClock = isBarStyle && (showClock || showDate);
+    const barTimeText = showClock ? formatTime() : '';
+    const barDateText = showDate ? formatDate() : '';
+    const barTwoLine = shouldStackBarLayout({
+      availableWidth: maxW - 48,
+      timeText: barTimeText,
+      dateText: barDateText,
+      timeFontSize: styles.clockText.fontSize,
+      dateFontSize: styles.dateText.fontSize,
+      fontScale,
+    });
+    const barLayout = getBarClockLayout(clockMovement.elapsedMs, { enabled: clockMovement.enabled });
+    const barTextColor = theme.isLight ? '#0F172A' : '#FFFFFF';
+    const barTimeNode = showClock ? (
+      <Text
+        key="time"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.3}
+        style={[styles.barClockText, { fontSize: styles.clockText.fontSize, color: barTextColor }]}
+      >
+        {barTimeText}
+      </Text>
+    ) : null;
+    const barDateNode = showDate ? (
+      <Text
+        key="date"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.3}
+        style={[styles.barClockDate, { fontSize: styles.dateText.fontSize, color: barTextColor }]}
+      >
+        {barDateText}
+      </Text>
+    ) : null;
+    const barNodes = barLayout.order === 'time-first'
+      ? [barTimeNode, barDateNode]
+      : [barDateNode, barTimeNode];
+    const barPlate = (
+      <View style={[styles.barClockPlate, barTwoLine ? styles.barClockPlateStack : styles.barClockPlateRow]}>
+        {barNodes}
+      </View>
+    );
     
     return (
       <Modal 
@@ -1752,7 +1885,18 @@ export default function App() {
             activeOpacity={0.3}
           />
           
-          {currentPhoto && currentPhoto.uri ? (
+          <View style={styles.slideshowStack}>
+            {showBarClock && barLayout.anchor === 'top' && (
+              <View pointerEvents="none" style={styles.barClockTopSlot}>{barPlate}</View>
+            )}
+            <View
+              style={styles.slideshowPhotoRegion}
+              onLayout={(event) => {
+                const next = event.nativeEvent.layout.height;
+                if (next > 0) setSlideshowPhotoAreaHeight(next);
+              }}
+            >
+            {currentPhoto && currentPhoto.uri ? (
             <View
               style={[
                 styles.slideshowImageFrame,
@@ -1792,10 +1936,15 @@ export default function App() {
               </TouchableOpacity>
             </View>
           )}
+            </View>
+            {showBarClock && barLayout.anchor === 'bottom' && (
+              <View pointerEvents="none" style={styles.barClockBottomSlot}>{barPlate}</View>
+            )}
+          </View>
           
 
 
-          {(showClock || showDate) && (
+          {!isBarStyle && (showClock || showDate) && (
             <SafeAreaView pointerEvents="none" style={styles.clockSafeArea}>
               <View
                 style={styles.clockMovementArea}
@@ -2649,6 +2798,56 @@ export default function App() {
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
     textShadowOffset: { width: 2, height: 2 },
     textShadowRadius: 4,
+  },
+  // バー型の時計・日付（写真領域の上下に配置）
+  slideshowStack: {
+    flex: 1,
+    width: '100%',
+  },
+  slideshowPhotoRegion: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  barClockTopSlot: {
+    width: '100%',
+    paddingTop: screenOrientation === 'landscape' ? 72 : 100,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  barClockBottomSlot: {
+    width: '100%',
+    paddingBottom: 12,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  barClockPlate: {
+    maxWidth: '100%',
+    backgroundColor: theme.overlayStrong,
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+  barClockPlateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 20,
+  },
+  barClockPlateStack: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  barClockText: {
+    fontWeight: '700',
+    letterSpacing: 1,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', web: 'monospace' }),
+  },
+  barClockDate: {
+    fontWeight: '600',
   },
   // 警告モーダルのスタイル
   warningOverlay: {

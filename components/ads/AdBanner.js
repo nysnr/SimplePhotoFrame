@@ -9,6 +9,7 @@ import {
   BANNER_REFRESH_IPHONE_MS,
 } from '../../config/adsConfig';
 import { getStoredAttStatus } from '../../utils/attManager';
+import { getBannerRetryDelayMs } from '../../utils/adRetryPolicy';
 
 /**
  * Reusable Google Mobile Ads banner with:
@@ -310,14 +311,13 @@ export default function AdBanner({
     if (DEV || adDebug) {
       console.warn(`[ads][${screenName}] failed to load (${errorCode}); retry ${next}`, error);
     }
-    const backoff = next <= 3
-      ? Math.min(8000, 1000 * Math.pow(2, next - 1))
-      : 30000;
+    const backoff = getBannerRetryDelayMs(next);
     if (retryTimeoutRef.current) {
       clearTimeout(retryTimeoutRef.current);
     }
     retryTimeoutRef.current = setTimeout(() => {
       retryTimeoutRef.current = null;
+      lastLoadTsRef.current = Date.now();
       setReloadKey((k) => k + 1);
     }, backoff);
   };

@@ -30,6 +30,51 @@ export function getClockFontScale(areaHeight, timeSize, dateSize, fontScale = 1)
   return textHeight > 0 ? Math.min(1, Math.max(0, areaHeight - 30) / textHeight) : 1;
 }
 
+// Bar clock cycles through four patterns (anchor + order) on the same interval
+// as the box clock so image retention is spread across the screen.
+export const BAR_CLOCK_LAYOUTS = [
+  { anchor: 'bottom', order: 'time-first' },
+  { anchor: 'bottom', order: 'date-first' },
+  { anchor: 'top', order: 'time-first' },
+  { anchor: 'top', order: 'date-first' },
+];
+
+export function getBarClockLayout(elapsedMs, { enabled = true } = {}) {
+  // Anti burn-in off (or a single item): stay on the default bottom, time-first pattern.
+  if (!enabled) return BAR_CLOCK_LAYOUTS[0];
+  const step = Math.floor(Math.max(0, elapsedMs) / CLOCK_MOVE_INTERVAL_MS);
+  return BAR_CLOCK_LAYOUTS[step % BAR_CLOCK_LAYOUTS.length];
+}
+
+// Rough per-character width factors used only to decide one line vs two.
+const TIME_CHAR_WIDTH_FACTOR = 0.62; // monospaced clock digits
+const DATE_CHAR_WIDTH_FACTOR = 0.58; // proportional date text
+const BAR_ITEM_GAP = 24;
+
+export function shouldStackBarLayout({
+  availableWidth,
+  timeText,
+  dateText,
+  timeFontSize,
+  dateFontSize,
+  fontScale = 1,
+}) {
+  // A single visible item always fits on one line.
+  if (!timeText || !dateText) return false;
+  if (!(availableWidth > 0)) return false;
+  const timeWidth = String(timeText).length * timeFontSize * TIME_CHAR_WIDTH_FACTOR;
+  const dateWidth = String(dateText).length * dateFontSize * DATE_CHAR_WIDTH_FACTOR;
+  return timeWidth + dateWidth + BAR_ITEM_GAP * fontScale > availableWidth;
+}
+
+export function formatClockTime(date, { showSeconds = true } = {}) {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  if (!showSeconds) return `${hh}:${mm}`;
+  const ss = String(date.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
 export default function useClockMovement(active, nowMs) {
   const [enabled, setEnabled] = useState(true);
   const [ready, setReady] = useState(false);
@@ -72,9 +117,12 @@ export default function useClockMovement(active, nowMs) {
     setStartedAt(active && enabled ? Date.now() : null);
   }, [active, enabled]);
 
+  const elapsedMs = active && enabled && startedAt !== null
+    ? Math.max(0, nowMs - startedAt)
+    : 0;
   const position = active && enabled && startedAt !== null
-    ? getClockPosition(nowMs - startedAt)
+    ? getClockPosition(elapsedMs)
     : CLOCK_POSITIONS[0];
 
-  return { enabled, ready, toggle, position, reset };
+  return { enabled, ready, toggle, position, elapsedMs, reset };
 }
