@@ -3,6 +3,7 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://simple-photo-frame.vercel.app/index.html</loc>
+    <lastmod>2026-12-02</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/index.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/index.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/index.html"/>
@@ -13,6 +14,7 @@
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/ja/index.html</loc>
+    <lastmod>2026-12-02</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/index.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/index.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/index.html"/>
@@ -23,6 +25,7 @@
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/en/index.html</loc>
+    <lastmod>2026-12-02</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/index.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/index.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/index.html"/>
@@ -33,6 +36,7 @@
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/es/index.html</loc>
+    <lastmod>2026-12-02</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/index.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/index.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/index.html"/>
@@ -43,6 +47,7 @@
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/zh-Hans/index.html</loc>
+    <lastmod>2026-12-02</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/index.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/index.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/index.html"/>
@@ -53,126 +58,139 @@
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/ja/privacy.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/privacy.html"/>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/en/privacy.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/privacy.html"/>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/es/privacy.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/privacy.html"/>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/zh-Hans/privacy.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/privacy.html"/>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/ja/terms.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/terms.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/terms.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/terms.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/terms.html"/>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/en/terms.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/terms.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/terms.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/terms.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/terms.html"/>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/es/terms.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/terms.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/terms.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/terms.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/terms.html"/>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/zh-Hans/terms.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/terms.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/terms.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/terms.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/terms.html"/>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/ja/support.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/support.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/support.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/support.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/support.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/support.html"/>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/en/support.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/support.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/support.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/support.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/support.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/support.html"/>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/es/support.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/support.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/support.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/support.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/support.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/support.html"/>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/zh-Hans/support.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="ja"      href="https://simple-photo-frame.vercel.app/ja/support.html"/>
     <xhtml:link rel="alternate" hreflang="en"      href="https://simple-photo-frame.vercel.app/en/support.html"/>
     <xhtml:link rel="alternate" hreflang="es"      href="https://simple-photo-frame.vercel.app/es/support.html"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://simple-photo-frame.vercel.app/zh-Hans/support.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/index.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/support.html"/>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://simple-photo-frame.vercel.app/en/how-to-turn-ipad-into-digital-photo-frame.html</loc>
+    <lastmod>2026-10-13</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://simple-photo-frame.vercel.app/en/how-to-turn-ipad-into-digital-photo-frame.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://simple-photo-frame.vercel.app/en/how-to-turn-ipad-into-digital-photo-frame.html"/>
     <changefreq>monthly</changefreq>
