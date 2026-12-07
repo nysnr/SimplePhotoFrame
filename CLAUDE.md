@@ -47,7 +47,9 @@ npx expo install <package>   # npm install ではなくこちらで追加する
 1. **1.0.12 以降、広告のマッチ率が低い**（約 0.28〜5.5%）。
    - 済: app-ads.txt に不足エントリ追加（853ca50）、SKAdNetwork ID 76件を `app.config.js` に追加（341646d、次のビルドで反映）。
    - 済: AdMob で Unity Ads のパートナーシップ有効、直近7日で 468 表示 / $0.08 を確認。
-   - 残り: AdMob のメディエーショングループで Unity のマッピングに入力した Placement ID が `BP_Banner_iOS` と一致しているかの目視確認。
+   - 済（2026-12-07）: AdMob「Banner iOS Mediation」（ID 6244540939）の入札に Unity Ads があり、パートナーシップは有効。マッピングは Game ID 800395314 / Placement ID `BP_Banner_iOS` で正しい。ウォーターフォールは空。直近7日 519 表示 / $0.07。
+   - 「Interstitial iOS Mediation」は 0 表示（インタースティシャルはアプリ側で未有効のため想定どおり）。
+   - 設定面の確認は完了。改善は v1.0.13（SKAdNetwork ID 反映）のリリース後に AdMob のマッチ率で判断する。
 2. **v1.0.13 のビルド準備**（SKAdNetwork ID の反映）。頻繁な更新は避け、修正をまとめてから出す。
 3. 収益化の今後: AdMob 広告に加え、買い切りの IAP（既存機能は制限せず、プレミアム機能を追加する形）を検討中。インタースティシャルはバナーより後回し。
 
