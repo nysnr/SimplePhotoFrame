@@ -24,6 +24,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getLocales } from 'expo-localization';
 import { AdBanner, InterstitialManager } from './components/ads';
+import SlideshowPhoto, { TRANSITION_EFFECTS, DEFAULT_TRANSITION_EFFECT } from './components/SlideshowPhoto';
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
 import { runAttFlow, initializeMobileAds } from './utils/attManager';
@@ -77,6 +78,11 @@ const translations = {
     'loading.morePhotos': 'Loading more photos...',
     'settings.matteColor': 'Color',
     'settings.slideshowInterval': 'Slideshow Interval',
+    'settings.transitionEffect': 'Transition effect',
+    'settings.transition.none': 'None',
+    'settings.transition.fade': 'Fade',
+    'settings.transition.slide': 'Slide',
+    'settings.transition.zoom': 'Zoom',
     'settings.language': 'Language',
     'settings.seconds': '{{count}}s',
     'settings.minutes': '{{count}}m',
@@ -178,6 +184,11 @@ const translations = {
     'loading.morePhotos': '追加の写真を読み込み中...',
     'settings.matteColor': 'カラー',
     'settings.slideshowInterval': 'スライドショー間隔',
+    'settings.transitionEffect': '切り替え効果',
+    'settings.transition.none': 'なし',
+    'settings.transition.fade': 'フェード',
+    'settings.transition.slide': 'スライド',
+    'settings.transition.zoom': 'ズーム',
     'settings.language': '言語',
     'settings.seconds': '{{count}}秒',
     'settings.minutes': '{{count}}分',
@@ -279,6 +290,11 @@ const translations = {
     'loading.morePhotos': '正在加载更多照片...',
     'settings.matteColor': '颜色',
     'settings.slideshowInterval': '幻灯片间隔',
+    'settings.transitionEffect': '切换效果',
+    'settings.transition.none': '无',
+    'settings.transition.fade': '淡入淡出',
+    'settings.transition.slide': '滑动',
+    'settings.transition.zoom': '缩放',
     'settings.language': '语言',
     'settings.seconds': '{{count}}秒',
     'settings.minutes': '{{count}}分钟',
@@ -380,6 +396,11 @@ const translations = {
     'loading.morePhotos': 'Cargando más fotos...',
     'settings.matteColor': 'Color',
     'settings.slideshowInterval': 'Intervalo de presentación',
+    'settings.transitionEffect': 'Efecto de transición',
+    'settings.transition.none': 'Ninguno',
+    'settings.transition.fade': 'Fundido',
+    'settings.transition.slide': 'Deslizar',
+    'settings.transition.zoom': 'Zoom',
     'settings.language': 'Idioma',
     'settings.seconds': '{{count}} s',
     'settings.minutes': '{{count}} min',
@@ -596,6 +617,13 @@ export default function App() {
     1800000,
     (value) => [3000, 180000, 1800000, 10800000].includes(value)
   );
+  const [transitionEffect, setTransitionEffect, , resetTransitionEffect] = usePersistedState(
+    'simplephotoframe.transitionEffect',
+    DEFAULT_TRANSITION_EFFECT,
+    (value) => TRANSITION_EFFECTS.includes(value)
+  );
+  // 1 = forward (next / auto), -1 = back (previous). Used by the slide effect.
+  const slideDirectionRef = useRef(1);
   const [refreshing, setRefreshing] = useState(false);
   const [hasNextPage, setHasNextPage] = useState(true);
   const [endCursor, setEndCursor] = useState(null);
@@ -756,7 +784,7 @@ export default function App() {
       // the app sends no requests to Google at all.
       if (ENABLE_ADS) {
         try {
-          await runAttFlow();
+          await runAttFlow({ language: currentLanguage });
         } catch (e) {
           devWarn('[ATT] flow failed', e);
         }
@@ -1017,6 +1045,7 @@ export default function App() {
         // 少し遅延させてから開始（状態更新を確実にするため）
         slideshowStartTimeout.current = setTimeout(() => {
           slideshowTimer.current = setInterval(() => {
+            slideDirectionRef.current = 1;
             setCurrentSlideIndex(prev => {
               const nextIndex = (prev + 1) % validPhotos.length;
               return nextIndex;
@@ -1249,6 +1278,7 @@ export default function App() {
             resetCurrentLanguage();
             resetMatteColor();
             resetSlideshowInterval();
+            resetTransitionEffect();
             resetShowClock();
             resetShowDate();
             resetClockDateSize();
@@ -1375,6 +1405,32 @@ export default function App() {
                       {interval % 60000 === 0
                         ? t('settings.minutes', { count: Math.round(interval / 60000) })
                         : t('settings.seconds', { count: Math.round(interval / 1000) })}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            {/* 写真の切り替え効果 */}
+            <View style={styles.settingSection}>
+              <Text style={styles.settingLabel}>{t('settings.transitionEffect')}</Text>
+              <View style={styles.intervalButtons}>
+                {TRANSITION_EFFECTS.map((effect) => (
+                  <TouchableOpacity
+                    key={effect}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: transitionEffect === effect }}
+                    style={[
+                      styles.intervalButton,
+                      transitionEffect === effect && styles.activeIntervalButton
+                    ]}
+                    onPress={() => setTransitionEffect(effect)}
+                  >
+                    <Text style={[
+                      styles.intervalButtonText,
+                      transitionEffect === effect && styles.activeIntervalButtonText
+                    ]}>
+                      {t(`settings.transition.${effect}`)}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -1709,6 +1765,7 @@ export default function App() {
   // 次のスライドに進む関数
   const nextSlide = () => {
     if (selectedPhotos.length > 1) {
+      slideDirectionRef.current = 1;
       setCurrentSlideIndex(prev => {
         const nextIndex = (prev + 1) % selectedPhotos.length;
         // 手動切り替え時の回転解除はiOSではスキップ
@@ -1721,6 +1778,7 @@ export default function App() {
   // 前のスライドに戻る関数
   const prevSlide = () => {
     if (selectedPhotos.length > 1) {
+      slideDirectionRef.current = -1;
       setCurrentSlideIndex(prev => {
         const prevIndex = prev === 0 ? selectedPhotos.length - 1 : prev - 1;
         return prevIndex;
@@ -1897,33 +1955,26 @@ export default function App() {
               }}
             >
             {currentPhoto && currentPhoto.uri ? (
-            <View
-              style={[
-                styles.slideshowImageFrame,
-                {
-                  width: frameW,
-                  height: frameH,
-                },
-              ]}
-            >
-              <Image
-                source={{ uri: currentPhoto.uri }}
-                className="slideshow-image"
-                style={styles.slideshowImage}
-                resizeMode={resizeMode}
-                onError={(error) => {
-                  if (DEV) {
-                    console.error('Slideshow image error:', error);
-                  } else {
-                    console.error('Slideshow image error');
-                  }
-                  // エラーが発生した場合、次の画像に進む
-                  if (selectedPhotos.length > 1) {
-                    nextSlide();
-                  }
-                }}
-              />
-            </View>
+            <SlideshowPhoto
+              photo={currentPhoto}
+              frameWidth={frameW}
+              frameHeight={frameH}
+              effect={transitionEffect}
+              direction={slideDirectionRef.current}
+              frameStyle={styles.slideshowImageFrame}
+              imageStyle={styles.slideshowImage}
+              onError={(error) => {
+                if (DEV) {
+                  console.error('Slideshow image error:', error);
+                } else {
+                  console.error('Slideshow image error');
+                }
+                // エラーが発生した場合、次の画像に進む
+                if (selectedPhotos.length > 1) {
+                  nextSlide();
+                }
+              }}
+            />
           ) : (
             <View style={styles.slideshowErrorContainer}>
               <Text style={styles.slideshowErrorText}>画像を読み込めませんでした</Text>
