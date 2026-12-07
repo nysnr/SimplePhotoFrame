@@ -8,7 +8,7 @@ import {
   BANNER_REFRESH_IPAD_MS,
   BANNER_REFRESH_IPHONE_MS,
 } from '../../config/adsConfig';
-import { getStoredAttStatus } from '../../utils/attManager';
+import { getAttStatus, subscribeAttStatus } from '../../utils/attManager';
 import { getBannerRetryDelayMs } from '../../utils/adRetryPolicy';
 
 /**
@@ -162,15 +162,23 @@ export default function AdBanner({
     return () => { mounted = false; };
   }, []);
 
+  // Read the live iOS tracking status, and follow changes (e.g. the user
+  // answers the ATT dialog after this banner has already mounted).
   useEffect(() => {
     let cancelled = false;
-    getStoredAttStatus().then((status) => {
+    getAttStatus().then((status) => {
       if (cancelled) return;
       setAttAuthorized(status === 'authorized');
     }).catch(() => {
       if (!cancelled) setAttAuthorized(true);
     });
-    return () => { cancelled = true; };
+    const unsubscribe = subscribeAttStatus((status) => {
+      if (!cancelled) setAttAuthorized(status === 'authorized');
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
