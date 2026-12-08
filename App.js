@@ -28,6 +28,7 @@ import SlideshowPhoto, { TRANSITION_EFFECTS, DEFAULT_TRANSITION_EFFECT } from '.
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
 import { runAttFlow, initializeMobileAds } from './utils/attManager';
+import { loadDevTestAds, setDevTestAds } from './utils/devTestAds';
 import useClockMovement, { getClockPlacement, getClockFontScale, getBarClockLayout, shouldStackBarLayout, formatClockTime } from './utils/useClockMovement';
 import usePersistedState from './utils/usePersistedState';
 import useNightBrightness from './utils/useNightBrightness';
@@ -603,6 +604,29 @@ export default function App() {
   const [settingsAdMountToken, setSettingsAdMountToken] = useState(0);
   const [showHelp, setShowHelp] = useState(false);
   const [helpAdMountToken, setHelpAdMountToken] = useState(0);
+  // Developer test-ads switch for the developer's own devices: tap the version
+  // line in Help 7 times (within ~4 s) to toggle. See utils/devTestAds.js.
+  const [devTestAdsOn, setDevTestAdsOn] = useState(false);
+  const versionTapRef = useRef({ count: 0, first: 0 });
+  useEffect(() => {
+    let cancelled = false;
+    loadDevTestAds().then((on) => { if (!cancelled) setDevTestAdsOn(!!on); });
+    return () => { cancelled = true; };
+  }, []);
+  const handleVersionTap = () => {
+    const now = Date.now();
+    const tap = versionTapRef.current;
+    if (now - tap.first > 4000) {
+      tap.first = now;
+      tap.count = 0;
+    }
+    tap.count += 1;
+    if (tap.count >= 7) {
+      tap.count = 0;
+      tap.first = 0;
+      setDevTestAds(!devTestAdsOn).then((on) => setDevTestAdsOn(!!on));
+    }
+  };
   const [showSlideshow, setShowSlideshow] = useState(false);
   const [slideshowAdMountToken, setSlideshowAdMountToken] = useState(0);
   const [galleryAdMountToken, setGalleryAdMountToken] = useState(() => Date.now());
@@ -1706,9 +1730,12 @@ export default function App() {
                     <Text style={styles.aboutTitle}>
                       {t('app.title')}
                     </Text>
-                    <Text style={styles.aboutMeta}>
-                      {t('help.version')}: 1.0.0 (Beta)
+                    <Text style={styles.aboutMeta} onPress={handleVersionTap} suppressHighlighting>
+                      {t('help.version')}: {Constants?.expoConfig?.version || ''}
                     </Text>
+                    {devTestAdsOn ? (
+                      <Text style={styles.aboutMeta}>Test ads: ON</Text>
+                    ) : null}
                   </View>
                 </View>
 
