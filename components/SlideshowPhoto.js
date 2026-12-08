@@ -10,10 +10,15 @@ import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 // Photos are never cropped: each layer keeps its own frame size, as computed
 // by the caller with resizeMode 'contain'.
 //
-// The animation starts only once the new photo has finished loading (or after
-// a short safety timeout). Full-resolution library photos take a while to
-// decode; starting immediately made the old photo fade out over an empty frame
-// and the new one pop in at the end, so the effect was hard to see.
+// How a change of photo is handled:
+// 1. In the same render that receives the new photo, the old photo is kept as
+//    the outgoing layer and the animation value is reset to 0. Doing this
+//    during render (not in an effect) matters: if the old layer is dropped for
+//    even one commit, its native Image is destroyed and has to reload, which
+//    showed up as a blank flash before every transition.
+// 2. The new photo is mounted on top at opacity 0 and loads.
+// 3. When it reports onLoad (or after a short safety timeout) the animation
+//    runs, and the outgoing layer is removed when it finishes.
 
 export const TRANSITION_EFFECTS = ['none', 'fade', 'slide', 'zoom'];
 export const DEFAULT_TRANSITION_EFFECT = 'fade';
@@ -38,72 +43,103 @@ export default function SlideshowPhoto({
   imageStyle,
   onError,
 }) {
-  const [previous, setPrevious] = useState(null);
-  const shownRef = useRef({ photo, frameWidth, frameHeight });
-  const progress = useRef(new Animated.Value(1)).current;
-  const animationRef = useRef(null);
-  const pendingRef = useRef(null); // { uri, timer } while waiting for onLoad
   const uri = photo?.uri;
+  // shownUri: the photo this component last switched to.
+  // previous: { photo, frameWidth, frameHeight, effect } while a transition runs.
+  const [transition, setTransition] = useState({ shownUri: uri, previous: null });
+  const progress = useRef(new Animated.Value(1)).current;
+  // Photo and size as last committed, so the outgoing layer keeps its size.
+  const committedRef = useRef({ photo, frameWidth, frameHeight });
+  const animationRef = useRef(null);
+  const timerRef = useRef(null);
+  const loadedUriRef = useRef(null);
+  const startedForRef = useRef(null);
 
-  const startAnimation = (forUri) => {
-    const pending = pendingRef.current;
-    if (!pending || pending.uri !== forUri) return;
-    clearTimeout(pending.timer);
-    pendingRef.current = null;
+  let { shownUri, previous } = transition;
+  if (uri !== shownUri) {
+    // A new photo arrived: decide the transition in this very render so the
+    // old layer never unmounts in between.
+    const last = committedRef.current;
+    const animate = !!(last.photo?.uri && uri && last.photo.uri !== uri && effect !== 'none' && DURATION_MS[effect]);
+    previous = animate
+      ? { photo: last.photo, frameWidth: last.frameWidth, frameHeight: last.frameHeight, effect }
+      : null;
+    shownUri = uri;
+    if (animationRef.current) animationRef.current.stop();
+    progress.setValue(animate ? 0 : 1);
+    setTransition({ shownUri, previous });
+  }
+
+  useEffect(() => {
+    committedRef.current = { photo, frameWidth, frameHeight };
+  });
+
+  const startAnimation = (forUri, kind) => {
+    if (startedForRef.current === forUri) return;
+    startedForRef.current = forUri;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: DURATION_MS[pending.effect],
-      easing: EASING[pending.effect],
+      duration: DURATION_MS[kind] || DURATION_MS.fade,
+      easing: EASING[kind] || EASING.fade,
       useNativeDriver: true,
     });
     animationRef.current = animation;
     animation.start(({ finished }) => {
-      if (finished) setPrevious(null);
+      if (finished) {
+        setTransition((t) => (t.shownUri === forUri ? { ...t, previous: null } : t));
+      }
     });
   };
 
+  // Once a transition is committed, start it when the new photo has loaded
+  // (it may already have), or after the safety timeout.
   useEffect(() => {
-    const shown = shownRef.current;
-    const changed = shown.photo?.uri && uri && shown.photo.uri !== uri;
-    shownRef.current = { photo, frameWidth, frameHeight };
-    if (!changed || effect === 'none' || !DURATION_MS[effect]) {
-      setPrevious(null);
+    if (!transition.previous) return undefined;
+    const forUri = transition.shownUri;
+    const kind = transition.previous.effect;
+    startedForRef.current = null;
+    if (loadedUriRef.current === forUri) {
+      startAnimation(forUri, kind);
       return undefined;
     }
-    if (animationRef.current) animationRef.current.stop();
-    if (pendingRef.current) clearTimeout(pendingRef.current.timer);
-    // Hold the old photo fully visible (progress 0) until the new one loads.
-    setPrevious(shown);
-    progress.setValue(0);
-    pendingRef.current = {
-      uri,
-      effect,
-      timer: setTimeout(() => startAnimation(uri), LOAD_WAIT_TIMEOUT_MS),
+    timerRef.current = setTimeout(() => startAnimation(forUri, kind), LOAD_WAIT_TIMEOUT_MS);
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
     };
-    return undefined;
-    // Only a new photo starts a transition; frame size changes (rotation) do not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uri]);
-
-  // Keep the visible layer's size in sync after a rotation.
-  useEffect(() => {
-    shownRef.current = { photo, frameWidth, frameHeight };
-  }, [photo, frameWidth, frameHeight]);
+  }, [transition.shownUri, transition.previous]);
 
   useEffect(() => () => {
     if (animationRef.current) animationRef.current.stop();
-    if (pendingRef.current) clearTimeout(pendingRef.current.timer);
+    if (timerRef.current) clearTimeout(timerRef.current);
   }, []);
 
+  const handleLoad = (forUri) => {
+    loadedUriRef.current = forUri;
+    // If the transition for this photo is already committed, start now;
+    // otherwise the effect above starts it.
+    if (transition.previous && transition.shownUri === forUri) {
+      startAnimation(forUri, transition.previous.effect);
+    }
+  };
+
   const animating = previous != null;
+  const kind = previous?.effect;
   const travel = Math.max(frameWidth || 0, previous?.frameWidth || 0) * 0.6 + 40;
 
   let incoming = null;
   let outgoing = null;
-  if (animating && effect === 'fade') {
+  if (animating && kind === 'fade') {
     incoming = { opacity: progress };
     outgoing = { opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) };
-  } else if (animating && effect === 'slide') {
+  } else if (animating && kind === 'slide') {
     incoming = {
       opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
       transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [travel * direction, 0] }) }],
@@ -112,7 +148,7 @@ export default function SlideshowPhoto({
       opacity: progress.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }),
       transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, -travel * direction] }) }],
     };
-  } else if (animating && effect === 'zoom') {
+  } else if (animating && kind === 'zoom') {
     incoming = {
       opacity: progress,
       transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1.08, 1] }) }],
@@ -120,17 +156,17 @@ export default function SlideshowPhoto({
     outgoing = { opacity: progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 0, 0] }) };
   }
 
-  // Keys follow the photo, so the outgoing layer keeps its already-loaded
-  // Image instead of being remounted (which would flash).
-  const layer = (item, w, h, animStyle, key, withError) => (
-    <Animated.View key={key} pointerEvents="none" style={[styles.layer, animStyle]}>
+  // Keys follow the photo, so a photo keeps the same native Image (already
+  // loaded) when it moves from the incoming layer to the outgoing layer.
+  const layer = (item, w, h, animStyle, isIncoming) => (
+    <Animated.View key={`photo-${item.uri}`} pointerEvents="none" style={[styles.layer, animStyle]}>
       <View style={[frameStyle, { width: w, height: h }]}>
         <Image
           source={{ uri: item.uri }}
           style={imageStyle}
           resizeMode="contain"
-          onLoad={withError ? () => startAnimation(item.uri) : undefined}
-          onError={withError ? (e) => { startAnimation(item.uri); if (onError) onError(e); } : undefined}
+          onLoad={isIncoming ? () => handleLoad(item.uri) : undefined}
+          onError={isIncoming ? (e) => { handleLoad(item.uri); if (onError) onError(e); } : undefined}
         />
       </View>
     </Animated.View>
@@ -139,9 +175,9 @@ export default function SlideshowPhoto({
   return (
     <View style={styles.stage} pointerEvents="none">
       {animating && previous.photo?.uri
-        ? layer(previous.photo, previous.frameWidth, previous.frameHeight, outgoing, `photo-${previous.photo.uri}`, false)
+        ? layer(previous.photo, previous.frameWidth, previous.frameHeight, outgoing, false)
         : null}
-      {uri ? layer(photo, frameWidth, frameHeight, incoming, `photo-${uri}`, true) : null}
+      {uri ? layer(photo, frameWidth, frameHeight, incoming, true) : null}
     </View>
   );
 }
