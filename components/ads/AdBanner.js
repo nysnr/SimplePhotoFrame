@@ -7,7 +7,9 @@ import {
   BANNER_APP_REFRESH_ENABLED,
   BANNER_REFRESH_IPAD_MS,
   BANNER_REFRESH_IPHONE_MS,
+  getTestBannerAdUnitId,
 } from '../../config/adsConfig';
+import { loadDevTestAds, subscribeDevTestAds } from '../../utils/devTestAds';
 import { getAttStatus, subscribeAttStatus } from '../../utils/attManager';
 import { getBannerRetryDelayMs } from '../../utils/adRetryPolicy';
 
@@ -50,6 +52,8 @@ export default function AdBanner({
   const [adHeight, setAdHeight] = useState(null);
   const [debugStatus, setDebugStatus] = useState('init');
   const [attAuthorized, setAttAuthorized] = useState(true);
+  // Per-device developer switch: null until read, then true/false.
+  const [devTestAds, setDevTestAdsState] = useState(null);
   const isExpoGo = Constants?.executionEnvironment === 'storeClient';
   const adDebug = !!Constants?.expoConfig?.extra?.adDebug;
 
@@ -160,6 +164,24 @@ export default function AdBanner({
       if (DEV) console.log('AdMob dynamic import error:', e);
     }
     return () => { mounted = false; };
+  }, []);
+
+  // Developer test-ads switch (see utils/devTestAds.js). While ON, this device
+  // only requests Google's demo unit, so no mediated network can serve live ads.
+  useEffect(() => {
+    let cancelled = false;
+    loadDevTestAds().then((on) => {
+      if (!cancelled) setDevTestAdsState(!!on);
+    });
+    const unsubscribe = subscribeDevTestAds((on) => {
+      if (cancelled) return;
+      setDevTestAdsState(!!on);
+      setReloadKey((k) => k + 1);
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   // Read the live iOS tracking status, and follow changes (e.g. the user
@@ -412,12 +434,12 @@ export default function AdBanner({
           </Text>
         </View>
       )}
-      {shouldLoad && BannerAdComp && sizeConst && (!fixedSizeStyle || containerWidth >= minRequestWidth) && (
+      {shouldLoad && devTestAds !== null && BannerAdComp && sizeConst && (!fixedSizeStyle || containerWidth >= minRequestWidth) && (
         <View style={{ width: fixedSizeStyle ? minRequestWidth : '100%', height: fixedSizeStyle ? resolvedHeight : undefined, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }}>
           <BannerAdComp
             ref={bannerRef}
             key={reloadKey}
-            unitId={BANNER_AD_UNIT_ID}
+            unitId={devTestAds ? getTestBannerAdUnitId() : BANNER_AD_UNIT_ID}
             size={sizeConst}
             width={requestWidth}
             requestOptions={{ requestNonPersonalizedAdsOnly: !attAuthorized }}
