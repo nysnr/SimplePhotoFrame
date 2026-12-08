@@ -673,7 +673,7 @@ export default function App() {
   // 'full' = year, month, day + weekday / 'monthDay' = month, day + weekday
   const [dateFormat, setDateFormat, , resetDateFormat] = usePersistedState(
     'simplephotoframe.dateFormat',
-    'monthDay',
+    'full',
     (value) => value === 'full' || value === 'monthDay'
   );
   const [clockDisplayStyle, setClockDisplayStyle, , resetClockDisplayStyle] = usePersistedState(
