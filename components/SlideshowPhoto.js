@@ -9,10 +9,24 @@ import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 //   'zoom'  : the new photo fades in while settling from 108% to 100%
 // Photos are never cropped: each layer keeps its own frame size, as computed
 // by the caller with resizeMode 'contain'.
+//
+// The animation starts only once the new photo has finished loading (or after
+// a short safety timeout). Full-resolution library photos take a while to
+// decode; starting immediately made the old photo fade out over an empty frame
+// and the new one pop in at the end, so the effect was hard to see.
 
 export const TRANSITION_EFFECTS = ['none', 'fade', 'slide', 'zoom'];
 export const DEFAULT_TRANSITION_EFFECT = 'fade';
-const DURATION_MS = { fade: 900, slide: 650, zoom: 1100 };
+// Long enough to be clearly visible, short enough to finish well within the
+// shortest slideshow interval (3 s).
+const DURATION_MS = { fade: 1500, slide: 1100, zoom: 1800 };
+const EASING = {
+  fade: Easing.inOut(Easing.quad),
+  slide: Easing.out(Easing.cubic),
+  zoom: Easing.out(Easing.cubic),
+};
+// Start anyway if the new photo has not reported onLoad by then.
+const LOAD_WAIT_TIMEOUT_MS = 1500;
 
 export default function SlideshowPhoto({
   photo,
@@ -28,7 +42,25 @@ export default function SlideshowPhoto({
   const shownRef = useRef({ photo, frameWidth, frameHeight });
   const progress = useRef(new Animated.Value(1)).current;
   const animationRef = useRef(null);
+  const pendingRef = useRef(null); // { uri, timer } while waiting for onLoad
   const uri = photo?.uri;
+
+  const startAnimation = (forUri) => {
+    const pending = pendingRef.current;
+    if (!pending || pending.uri !== forUri) return;
+    clearTimeout(pending.timer);
+    pendingRef.current = null;
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: DURATION_MS[pending.effect],
+      easing: EASING[pending.effect],
+      useNativeDriver: true,
+    });
+    animationRef.current = animation;
+    animation.start(({ finished }) => {
+      if (finished) setPrevious(null);
+    });
+  };
 
   useEffect(() => {
     const shown = shownRef.current;
@@ -39,18 +71,15 @@ export default function SlideshowPhoto({
       return undefined;
     }
     if (animationRef.current) animationRef.current.stop();
+    if (pendingRef.current) clearTimeout(pendingRef.current.timer);
+    // Hold the old photo fully visible (progress 0) until the new one loads.
     setPrevious(shown);
     progress.setValue(0);
-    const animation = Animated.timing(progress, {
-      toValue: 1,
-      duration: DURATION_MS[effect],
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: true,
-    });
-    animationRef.current = animation;
-    animation.start(({ finished }) => {
-      if (finished) setPrevious(null);
-    });
+    pendingRef.current = {
+      uri,
+      effect,
+      timer: setTimeout(() => startAnimation(uri), LOAD_WAIT_TIMEOUT_MS),
+    };
     return undefined;
     // Only a new photo starts a transition; frame size changes (rotation) do not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,6 +92,7 @@ export default function SlideshowPhoto({
 
   useEffect(() => () => {
     if (animationRef.current) animationRef.current.stop();
+    if (pendingRef.current) clearTimeout(pendingRef.current.timer);
   }, []);
 
   const animating = previous != null;
@@ -99,7 +129,8 @@ export default function SlideshowPhoto({
           source={{ uri: item.uri }}
           style={imageStyle}
           resizeMode="contain"
-          onError={withError ? onError : undefined}
+          onLoad={withError ? () => startAnimation(item.uri) : undefined}
+          onError={withError ? (e) => { startAnimation(item.uri); if (onError) onError(e); } : undefined}
         />
       </View>
     </Animated.View>
