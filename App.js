@@ -24,9 +24,11 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getLocales } from 'expo-localization';
 import { AdBanner, InterstitialManager } from './components/ads';
+import SlideshowPhoto, { TRANSITION_EFFECTS, DEFAULT_TRANSITION_EFFECT } from './components/SlideshowPhoto';
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
 import { runAttFlow, initializeMobileAds } from './utils/attManager';
+import { loadDevTestAds, setDevTestAds } from './utils/devTestAds';
 import useClockMovement, { getClockPlacement, getClockFontScale, getBarClockLayout, shouldStackBarLayout, formatClockTime } from './utils/useClockMovement';
 import usePersistedState from './utils/usePersistedState';
 import useNightBrightness from './utils/useNightBrightness';
@@ -77,6 +79,11 @@ const translations = {
     'loading.morePhotos': 'Loading more photos...',
     'settings.matteColor': 'Color',
     'settings.slideshowInterval': 'Slideshow Interval',
+    'settings.transitionEffect': 'Transition effect',
+    'settings.transition.none': 'None',
+    'settings.transition.fade': 'Fade',
+    'settings.transition.slide': 'Slide',
+    'settings.transition.zoom': 'Zoom',
     'settings.language': 'Language',
     'settings.seconds': '{{count}}s',
     'settings.minutes': '{{count}}m',
@@ -107,6 +114,7 @@ const translations = {
     'label.clockOff': 'Clock Off',
     'label.dateOn': 'Date On',
     'label.dateOff': 'Date Off',
+    'settings.dateFormat': 'Date format',
     'label.on': 'On',
     'label.off': 'Off',
     'settings.clockDateSize': 'Clock & Date Size',
@@ -178,6 +186,11 @@ const translations = {
     'loading.morePhotos': '追加の写真を読み込み中...',
     'settings.matteColor': 'カラー',
     'settings.slideshowInterval': 'スライドショー間隔',
+    'settings.transitionEffect': '切り替え効果',
+    'settings.transition.none': 'なし',
+    'settings.transition.fade': 'フェード',
+    'settings.transition.slide': 'スライド',
+    'settings.transition.zoom': 'ズーム',
     'settings.language': '言語',
     'settings.seconds': '{{count}}秒',
     'settings.minutes': '{{count}}分',
@@ -208,6 +221,7 @@ const translations = {
     'label.clockOff': '時計オフ',
     'label.dateOn': '日付オン',
     'label.dateOff': '日付オフ',
+    'settings.dateFormat': '日付の形式',
     'label.on': 'オン',
     'label.off': 'オフ',
     'settings.clockDateSize': '時計・日付の文字サイズ',
@@ -279,6 +293,11 @@ const translations = {
     'loading.morePhotos': '正在加载更多照片...',
     'settings.matteColor': '颜色',
     'settings.slideshowInterval': '幻灯片间隔',
+    'settings.transitionEffect': '切换效果',
+    'settings.transition.none': '无',
+    'settings.transition.fade': '淡入淡出',
+    'settings.transition.slide': '滑动',
+    'settings.transition.zoom': '缩放',
     'settings.language': '语言',
     'settings.seconds': '{{count}}秒',
     'settings.minutes': '{{count}}分钟',
@@ -309,6 +328,7 @@ const translations = {
     'label.clockOff': '时钟关闭',
     'label.dateOn': '日期开启',
     'label.dateOff': '日期关闭',
+    'settings.dateFormat': '日期格式',
     'label.on': '开启',
     'label.off': '关闭',
     'settings.clockDateSize': '时钟与日期字体大小',
@@ -380,6 +400,11 @@ const translations = {
     'loading.morePhotos': 'Cargando más fotos...',
     'settings.matteColor': 'Color',
     'settings.slideshowInterval': 'Intervalo de presentación',
+    'settings.transitionEffect': 'Efecto de transición',
+    'settings.transition.none': 'Ninguno',
+    'settings.transition.fade': 'Fundido',
+    'settings.transition.slide': 'Deslizar',
+    'settings.transition.zoom': 'Zoom',
     'settings.language': 'Idioma',
     'settings.seconds': '{{count}} s',
     'settings.minutes': '{{count}} min',
@@ -410,6 +435,7 @@ const translations = {
     'label.clockOff': 'Reloj desactivado',
     'label.dateOn': 'Fecha activada',
     'label.dateOff': 'Fecha desactivada',
+    'settings.dateFormat': 'Formato de fecha',
     'label.on': 'Activado',
     'label.off': 'Desactivado',
     'settings.clockDateSize': 'Tamaño de reloj y fecha',
@@ -582,6 +608,29 @@ export default function App() {
   const [settingsAdMountToken, setSettingsAdMountToken] = useState(0);
   const [showHelp, setShowHelp] = useState(false);
   const [helpAdMountToken, setHelpAdMountToken] = useState(0);
+  // Developer test-ads switch for the developer's own devices: tap the version
+  // line in Help 7 times (within ~4 s) to toggle. See utils/devTestAds.js.
+  const [devTestAdsOn, setDevTestAdsOn] = useState(false);
+  const versionTapRef = useRef({ count: 0, first: 0 });
+  useEffect(() => {
+    let cancelled = false;
+    loadDevTestAds().then((on) => { if (!cancelled) setDevTestAdsOn(!!on); });
+    return () => { cancelled = true; };
+  }, []);
+  const handleVersionTap = () => {
+    const now = Date.now();
+    const tap = versionTapRef.current;
+    if (now - tap.first > 4000) {
+      tap.first = now;
+      tap.count = 0;
+    }
+    tap.count += 1;
+    if (tap.count >= 7) {
+      tap.count = 0;
+      tap.first = 0;
+      setDevTestAds(!devTestAdsOn).then((on) => setDevTestAdsOn(!!on));
+    }
+  };
   const [showSlideshow, setShowSlideshow] = useState(false);
   const [slideshowAdMountToken, setSlideshowAdMountToken] = useState(0);
   const [galleryAdMountToken, setGalleryAdMountToken] = useState(() => Date.now());
@@ -596,6 +645,13 @@ export default function App() {
     1800000,
     (value) => [3000, 180000, 1800000, 10800000].includes(value)
   );
+  const [transitionEffect, setTransitionEffect, , resetTransitionEffect] = usePersistedState(
+    'simplephotoframe.transitionEffect',
+    DEFAULT_TRANSITION_EFFECT,
+    (value) => TRANSITION_EFFECTS.includes(value)
+  );
+  // 1 = forward (next / auto), -1 = back (previous). Used by the slide effect.
+  const slideDirectionRef = useRef(1);
   const [refreshing, setRefreshing] = useState(false);
   const [hasNextPage, setHasNextPage] = useState(true);
   const [endCursor, setEndCursor] = useState(null);
@@ -613,6 +669,12 @@ export default function App() {
     'simplephotoframe.showDate',
     true,
     (value) => typeof value === 'boolean'
+  );
+  // 'full' = year, month, day + weekday / 'monthDay' = month, day + weekday
+  const [dateFormat, setDateFormat, , resetDateFormat] = usePersistedState(
+    'simplephotoframe.dateFormat',
+    'full',
+    (value) => value === 'full' || value === 'monthDay'
   );
   const [clockDisplayStyle, setClockDisplayStyle, , resetClockDisplayStyle] = usePersistedState(
     'simplephotoframe.clockDisplayStyle',
@@ -650,12 +712,15 @@ export default function App() {
   // 時計・日付のフォーマット関数
   const formatTime = () => formatClockTime(now, { showSeconds });
 
-  const formatDate = () => {
+  const formatDate = (format = dateFormat) => {
     const d = now;
     const localeMap = { en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', es: 'es-ES' };
     const locale = localeMap[currentLanguage] || 'en-US';
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(d);
-    const dateStr = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    const dateOptions = format === 'monthDay'
+      ? { month: '2-digit', day: '2-digit' }
+      : { year: 'numeric', month: '2-digit', day: '2-digit' };
+    const dateStr = new Intl.DateTimeFormat(locale, dateOptions).format(d);
     return `${dateStr} (${weekday})`;
   };
 
@@ -756,7 +821,7 @@ export default function App() {
       // the app sends no requests to Google at all.
       if (ENABLE_ADS) {
         try {
-          await runAttFlow();
+          await runAttFlow({ language: currentLanguage });
         } catch (e) {
           devWarn('[ATT] flow failed', e);
         }
@@ -1017,6 +1082,7 @@ export default function App() {
         // 少し遅延させてから開始（状態更新を確実にするため）
         slideshowStartTimeout.current = setTimeout(() => {
           slideshowTimer.current = setInterval(() => {
+            slideDirectionRef.current = 1;
             setCurrentSlideIndex(prev => {
               const nextIndex = (prev + 1) % validPhotos.length;
               return nextIndex;
@@ -1249,8 +1315,10 @@ export default function App() {
             resetCurrentLanguage();
             resetMatteColor();
             resetSlideshowInterval();
+            resetTransitionEffect();
             resetShowClock();
             resetShowDate();
+            resetDateFormat();
             resetClockDateSize();
             resetClockDisplayStyle();
             resetShowSeconds();
@@ -1381,6 +1449,32 @@ export default function App() {
               </View>
             </View>
 
+            {/* 写真の切り替え効果 */}
+            <View style={styles.settingSection}>
+              <Text style={styles.settingLabel}>{t('settings.transitionEffect')}</Text>
+              <View style={styles.intervalButtons}>
+                {TRANSITION_EFFECTS.map((effect) => (
+                  <TouchableOpacity
+                    key={effect}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: transitionEffect === effect }}
+                    style={[
+                      styles.intervalButton,
+                      transitionEffect === effect && styles.activeIntervalButton
+                    ]}
+                    onPress={() => setTransitionEffect(effect)}
+                  >
+                    <Text style={[
+                      styles.intervalButtonText,
+                      transitionEffect === effect && styles.activeIntervalButtonText
+                    ]}>
+                      {t(`settings.transition.${effect}`)}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
             {/* 時計・日付表示 */}
             <View style={styles.settingSection}>
               <Text style={styles.settingLabel}>{t('settings.clockAndDateDisplay')}</Text>
@@ -1411,6 +1505,34 @@ export default function App() {
                   </Text>
                 </TouchableOpacity>
               </View>
+
+              {/* 日付の形式（年月日 / 月日）。各ボタンに今日の日付を実際の形式で表示 */}
+              {showDate && (
+                <>
+                  <Text style={[styles.settingLabel, { marginTop: 16 }]}>{t('settings.dateFormat')}</Text>
+                  <View style={styles.languageButtons}>
+                    {['full', 'monthDay'].map((format) => (
+                      <TouchableOpacity
+                        key={format}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: dateFormat === format }}
+                        style={[
+                          styles.languageButton,
+                          dateFormat === format && styles.activeLanguageButton
+                        ]}
+                        onPress={() => setDateFormat(format)}
+                      >
+                        <Text style={[
+                          styles.languageButtonText,
+                          dateFormat === format && styles.activeLanguageButtonText
+                        ]}>
+                          {formatDate(format)}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
 
               {/* 表示スタイル（ボックス / バー） */}
               <Text style={[styles.settingLabel, { marginTop: 16 }]}>{t('settings.clockDisplayStyle')}</Text>
@@ -1650,9 +1772,12 @@ export default function App() {
                     <Text style={styles.aboutTitle}>
                       {t('app.title')}
                     </Text>
-                    <Text style={styles.aboutMeta}>
-                      {t('help.version')}: 1.0.0 (Beta)
+                    <Text style={styles.aboutMeta} onPress={handleVersionTap} suppressHighlighting>
+                      {t('help.version')}: {Constants?.expoConfig?.version || ''}
                     </Text>
+                    {devTestAdsOn ? (
+                      <Text style={styles.aboutMeta}>Test ads: ON</Text>
+                    ) : null}
                   </View>
                 </View>
 
@@ -1709,6 +1834,7 @@ export default function App() {
   // 次のスライドに進む関数
   const nextSlide = () => {
     if (selectedPhotos.length > 1) {
+      slideDirectionRef.current = 1;
       setCurrentSlideIndex(prev => {
         const nextIndex = (prev + 1) % selectedPhotos.length;
         // 手動切り替え時の回転解除はiOSではスキップ
@@ -1721,6 +1847,7 @@ export default function App() {
   // 前のスライドに戻る関数
   const prevSlide = () => {
     if (selectedPhotos.length > 1) {
+      slideDirectionRef.current = -1;
       setCurrentSlideIndex(prev => {
         const prevIndex = prev === 0 ? selectedPhotos.length - 1 : prev - 1;
         return prevIndex;
@@ -1897,33 +2024,26 @@ export default function App() {
               }}
             >
             {currentPhoto && currentPhoto.uri ? (
-            <View
-              style={[
-                styles.slideshowImageFrame,
-                {
-                  width: frameW,
-                  height: frameH,
-                },
-              ]}
-            >
-              <Image
-                source={{ uri: currentPhoto.uri }}
-                className="slideshow-image"
-                style={styles.slideshowImage}
-                resizeMode={resizeMode}
-                onError={(error) => {
-                  if (DEV) {
-                    console.error('Slideshow image error:', error);
-                  } else {
-                    console.error('Slideshow image error');
-                  }
-                  // エラーが発生した場合、次の画像に進む
-                  if (selectedPhotos.length > 1) {
-                    nextSlide();
-                  }
-                }}
-              />
-            </View>
+            <SlideshowPhoto
+              photo={currentPhoto}
+              frameWidth={frameW}
+              frameHeight={frameH}
+              effect={transitionEffect}
+              direction={slideDirectionRef.current}
+              frameStyle={styles.slideshowImageFrame}
+              imageStyle={styles.slideshowImage}
+              onError={(error) => {
+                if (DEV) {
+                  console.error('Slideshow image error:', error);
+                } else {
+                  console.error('Slideshow image error');
+                }
+                // エラーが発生した場合、次の画像に進む
+                if (selectedPhotos.length > 1) {
+                  nextSlide();
+                }
+              }}
+            />
           ) : (
             <View style={styles.slideshowErrorContainer}>
               <Text style={styles.slideshowErrorText}>画像を読み込めませんでした</Text>

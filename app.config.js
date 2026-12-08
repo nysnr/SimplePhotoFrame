@@ -15,6 +15,8 @@ const UNITY_DASHBOARD_SKADNETWORK_IDS = [
   'a2p9lx4jpn.skadnetwork',
   '3sh42y64q3.skadnetwork',
   'cstr6suwn9.skadnetwork',
+  // Liftoff Monetize (Vungle)
+  'gta9lk7p23.skadnetwork',
   'vhf287vqwu.skadnetwork',
   'ydx93a7ass.skadnetwork',
   '2u9pt9hc89.skadnetwork',
@@ -186,6 +188,8 @@ module.exports = ({ config }) => {
           ios: {
             extraPods: [
               { name: 'GoogleMobileAdsMediationUnity' },
+              // Liftoff Monetize bidding (App ID 6b173e18ce49e65bc990c9d1, added 2026-12-08).
+              { name: 'GoogleMobileAdsMediationVungle' },
             ],
           },
         },

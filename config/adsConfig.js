@@ -81,6 +81,11 @@ export const getBannerAdUnitId = (platform = Platform.OS) => {
   return platform === 'android' ? PROD_BANNER_ID_ANDROID : PROD_BANNER_ID_IOS;
 };
 
+// Google demo banner unit: only ever serves Google test ads, never mediation.
+// Used by the per-device developer test-ads switch (utils/devTestAds.js).
+export const getTestBannerAdUnitId = (platform = Platform.OS) =>
+  (platform === 'android' ? TEST_BANNER_ID_ANDROID : TEST_BANNER_ID_IOS);
+
 export const getInterstitialAdUnitId = (platform = Platform.OS) => {
   // Interstitial disabled: returning null makes InterstitialManager.isEnabled()
   // false, so preload() / showIfReady() become no-ops.
