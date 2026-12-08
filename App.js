@@ -114,6 +114,7 @@ const translations = {
     'label.clockOff': 'Clock Off',
     'label.dateOn': 'Date On',
     'label.dateOff': 'Date Off',
+    'settings.dateFormat': 'Date format',
     'label.on': 'On',
     'label.off': 'Off',
     'settings.clockDateSize': 'Clock & Date Size',
@@ -220,6 +221,7 @@ const translations = {
     'label.clockOff': '時計オフ',
     'label.dateOn': '日付オン',
     'label.dateOff': '日付オフ',
+    'settings.dateFormat': '日付の形式',
     'label.on': 'オン',
     'label.off': 'オフ',
     'settings.clockDateSize': '時計・日付の文字サイズ',
@@ -326,6 +328,7 @@ const translations = {
     'label.clockOff': '时钟关闭',
     'label.dateOn': '日期开启',
     'label.dateOff': '日期关闭',
+    'settings.dateFormat': '日期格式',
     'label.on': '开启',
     'label.off': '关闭',
     'settings.clockDateSize': '时钟与日期字体大小',
@@ -432,6 +435,7 @@ const translations = {
     'label.clockOff': 'Reloj desactivado',
     'label.dateOn': 'Fecha activada',
     'label.dateOff': 'Fecha desactivada',
+    'settings.dateFormat': 'Formato de fecha',
     'label.on': 'Activado',
     'label.off': 'Desactivado',
     'settings.clockDateSize': 'Tamaño de reloj y fecha',
@@ -666,6 +670,12 @@ export default function App() {
     true,
     (value) => typeof value === 'boolean'
   );
+  // 'full' = year, month, day + weekday / 'monthDay' = month, day + weekday
+  const [dateFormat, setDateFormat, , resetDateFormat] = usePersistedState(
+    'simplephotoframe.dateFormat',
+    'full',
+    (value) => value === 'full' || value === 'monthDay'
+  );
   const [clockDisplayStyle, setClockDisplayStyle, , resetClockDisplayStyle] = usePersistedState(
     'simplephotoframe.clockDisplayStyle',
     'box',
@@ -702,12 +712,15 @@ export default function App() {
   // 時計・日付のフォーマット関数
   const formatTime = () => formatClockTime(now, { showSeconds });
 
-  const formatDate = () => {
+  const formatDate = (format = dateFormat) => {
     const d = now;
     const localeMap = { en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', es: 'es-ES' };
     const locale = localeMap[currentLanguage] || 'en-US';
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(d);
-    const dateStr = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    const dateOptions = format === 'monthDay'
+      ? { month: '2-digit', day: '2-digit' }
+      : { year: 'numeric', month: '2-digit', day: '2-digit' };
+    const dateStr = new Intl.DateTimeFormat(locale, dateOptions).format(d);
     return `${dateStr} (${weekday})`;
   };
 
@@ -1305,6 +1318,7 @@ export default function App() {
             resetTransitionEffect();
             resetShowClock();
             resetShowDate();
+            resetDateFormat();
             resetClockDateSize();
             resetClockDisplayStyle();
             resetShowSeconds();
@@ -1491,6 +1505,34 @@ export default function App() {
                   </Text>
                 </TouchableOpacity>
               </View>
+
+              {/* 日付の形式（年月日 / 月日）。各ボタンに今日の日付を実際の形式で表示 */}
+              {showDate && (
+                <>
+                  <Text style={[styles.settingLabel, { marginTop: 16 }]}>{t('settings.dateFormat')}</Text>
+                  <View style={styles.languageButtons}>
+                    {['full', 'monthDay'].map((format) => (
+                      <TouchableOpacity
+                        key={format}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: dateFormat === format }}
+                        style={[
+                          styles.languageButton,
+                          dateFormat === format && styles.activeLanguageButton
+                        ]}
+                        onPress={() => setDateFormat(format)}
+                      >
+                        <Text style={[
+                          styles.languageButtonText,
+                          dateFormat === format && styles.activeLanguageButtonText
+                        ]}>
+                          {formatDate(format)}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
 
               {/* 表示スタイル（ボックス / バー） */}
               <Text style={[styles.settingLabel, { marginTop: 16 }]}>{t('settings.clockDisplayStyle')}</Text>
