@@ -998,6 +998,46 @@ details.faq p {
 .whatsnew-card h3 { margin: 2px 0 0; font-size: 1.05rem; }
 .whatsnew-card p { color: var(--spf-muted); font-size: 0.96rem; }
 
+/* Previous updates (compact history under the current release) */
+.whatsnew-history {
+  margin-top: 22px;
+  background: var(--spf-surface);
+  border: 1px solid var(--spf-border);
+  border-radius: var(--r-lg);
+  padding: 20px 22px;
+}
+.whatsnew-history h3 { margin: 0 0 12px; font-size: 1rem; }
+.wn-history-list { list-style: none; margin: 0; padding: 0; }
+.wn-history-list > li {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--spf-border);
+}
+.wn-history-list > li:first-child { border-top: 0; padding-top: 0; }
+.wn-history-list > li:last-child { padding-bottom: 0; }
+.wn-ver {
+  display: inline-block;
+  text-align: center;
+  padding: 2px 0;
+  border: 1px solid var(--spf-primary);
+  border-radius: var(--r-pill);
+  color: var(--spf-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.wn-history-list ul {
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+  color: var(--spf-muted);
+  font-size: 0.94rem;
+}
+.wn-history-list ul li + li { margin-top: 2px; }
+
 /* ================= Offline / privacy flow ================= */
 .section-offline {
   background: #f0fdfa;
