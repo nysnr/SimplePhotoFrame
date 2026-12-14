@@ -39,18 +39,34 @@ npx expo install <package>   # npm install ではなくこちらで追加する
 - AdMob パブリッシャー ID: pub-3457277467592299
 - 入札（Bidding）に参加しているネットワーク: AdMob Network、Unity Ads、Liftoff Monetize（1.0.13 で追加）。ウォーターフォールは使わない。
 - Unity Ads: iOS Game ID 800395314 / Bidding Placement `BP_Banner_iOS`、`BP_Interstitial_iOS`
-  - 入札の収益は Google 側で計上されるため、Unity ダッシュボードでリクエスト・収益が 0 表示なのは正常。
-  - 入札に必要なもの: AdMob で Ads Data Processing Terms の承認、SDK Bidding と Secure signal sharing を有効化、Unity 側の Mediation Partner を Google (AdMob/Ad Manager) にする、Bidding 専用 Placement ID を使う。
+  - 入札の収益の支払いは Google 経由なので、Unity の Payments が 0 なのは正常。ただし Unity の公式ドキュメントでは、入札でも Unity のレポートに表示回数・推定収益が出ることがある。Unity のレポートが 0 のままなのは正常とは言えない。
+  - **Unity は入札が1件も成立していない（2026-12-14 判明）。** AdMob では 30日間で入札リクエスト 10,675件・マッチ 0件、Unity のダッシュボードでもリクエスト 0件。調査結果は `.trae/documents/unity-bidding-zero-investigation.md`。
+  - 入札に必要なもの: AdMob で Ads Data Processing Terms の承認、SDK Bidding と Secure signal sharing を有効化、Unity 側の Mediation Partner を Google (AdMob/Ad Manager) にする、Bidding 専用 Placement ID を使う、AdMob の「米国の州の規制」でデータ処理を制限しない。
 - Liftoff Monetize（Vungle）: アダプタ `GoogleMobileAdsMediationVungle`、App ID は `app.config.js` のコメント参照。app-ads.txt に vungle.com を追加済み。
 - 新しいネットワークを足すときは、アダプタ、SKAdNetwork ID（`app.config.js`）、`site/app-ads.txt` の3点をそろえる。
 - 家庭向けなので広告の上限は `maxAdContentRating: 'PG'`。出会い系・性的・暴力的な広告は除外する。
+- AdMob の「ブロックのコントロール」は、入札の広告ソースごとにオン・オフがある。2026-12-14 に Unity Ads と Liftoff Monetize の両方をオンにした（それまではオフで、AdMob でブロックしたカテゴリが外部ネットワークに効いていなかった）。新しいネットワークを足したら、これもオンにする。
 - 自己トラフィックに注意。AdMob のテストデバイス設定は AdMob Network にしか効かず、Unity / Liftoff は本番広告を出してしまう。自分の端末では、ヘルプ画面の「バージョン」を4秒以内に7回タップして開発者用テスト広告スイッチをオンにする（その端末だけ Google のデモ広告ユニットになる）。
 
-## 状況（2026-12-09 時点）
+## 状況（2026-12-14 時点）
 
 - 1.0.13 を App Store で公開済み。内容: 写真の切り替え効果、日付の表示形式「月日と曜日のみ」（初期値は年あり）、ATT の説明画面、Liftoff Monetize の追加、Unity 推奨の SKAdNetwork ID 76件、開発者用テスト広告スイッチ。
 - LP の「今回の新機能」を 1.0.13 に更新し、その下に「これまでのアップデート」（1.0.12・1.0.11 の要約）を追加した。次の版を出すときは、今の版をこの一覧の先頭に移して1行に要約する。
-- 広告のマッチ率が低い問題（1.0.12 時点で約 0.28〜5.5%）: AdMob 側の設定は 2026-12-07 に確認済み（「Banner iOS Mediation」で Unity のマッピングは `BP_Banner_iOS` で正しい）。1.0.13 で SKAdNetwork ID と Liftoff が入ったので、公開後のマッチ率・eCPM を AdMob のレポートで見て判断する。
+- 広告の分析（2026-12-14、AdMob の直近30日）:
+  - 全体: リクエスト 16,918件、マッチ率 7.09%、表示 1,086回。
+  - 版ごとのマッチ率: 1.0.11 が 3.99%、1.0.12 が 55.8%、1.0.13 が 22.7%。
+  - 1.0.11 のリクエスト（約1.5万件、ほぼ日本）は、自動アップデートをオフにした日本の一般利用者の端末1台と考えられる。開発者の端末ではない（開発者の2台は 1.0.12 と 1.0.13）。表示回数の約半分を占める大事な利用者なので、止めずにそのままにする。広告の状態は、AdMob のレポートを「アプリのバージョン 1.0.12 以降」に絞って判断する。
+  - 1.0.13 のマッチ率が低いのは、主にコロンビアのリクエスト。日本は 100%。
+  - Liftoff は 458件中2件がマッチ。
+- Unity の入札 0件の調査（2026-12-14、詳細は `.trae/documents/unity-bidding-zero-investigation.md`）:
+  - 確認済みで問題なし: AdMob 側（パートナーシップ有効、マッピング、セキュアシグナル共有＝許可済み、米国の州の規制）、Unity 側（App Store ID のひもづけ、Game ID、プレースメント Active、一般向け、app-ads.txt）、ビルド（1.0.13 に GMA 13.5.0 / Unity アダプタ 4.22.0.0 / UnityAds 4.22.0 が入っている）。
+  - 気になる点: Unity の組織設定の Developer ID が空欄。Unity に「SKAdNetwork ID が不足」の警告が出ている。
+  - 原因の候補: (1) アプリ内で Unity の初期化か入札トークン作成が失敗、(2) Unity が不正判定などで配信を止めている、(3) Unity の広告主が入札しない。ちょうど0件なので (1)(2) が有力。
+  - 次の確認: AdMob のレポートで Unity の「オークションの入札数」を見る。Unity サポートに問い合わせる（文案は未送信）。
+  - 次の版（1.0.14）に入れる候補: `mobileAds().initialize()` の結果（アダプタごとの状態）を開発者用画面に表示、Ad Inspector を開くボタン、バナーの読み込みエラー表示、GMA を 13.13 以降に上げる、アダプタのバージョンを固定（CocoaPods は 2026-12-02 から新しいアダプタが出ない）。
+- App Store Connect（12/8〜12/12）: 新規ダウンロードは1日あたり約3件。中国の割合が増えている（12/8 以降は 15件中8件）。流入はほぼ検索から。
+- EU のデジタルサービス法（DSA）: トレーダーステータスが未申告のため、EU 27か国では現在「販売不可」。住所を公開したくないので、当面は EU を配信から外し「トレーダーではない」と申告する方針（Simple-StopWatch の審査提出時にあわせて行う）。法人化できたらトレーダーとして申告し直す。
+- App Store Connect の「有料アプリ契約」は未締結（IAP を始めるなら必要）。年齢区分の新しい質問は 2027-01-15 までに回答が必要。
 - インタースティシャル（「Interstitial iOS Mediation」）はアプリ側で未有効。バナーの後に取り組む。
 - 収益化の今後: 買い切りの IAP（既存機能は制限せず、プレミアム機能を追加する形）を検討中。
 
