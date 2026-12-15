@@ -11,6 +11,7 @@ import {
 } from '../../config/adsConfig';
 import { loadDevTestAds, subscribeDevTestAds } from '../../utils/devTestAds';
 import { getAttStatus, subscribeAttStatus } from '../../utils/attManager';
+import { waitForMobileAdsInit } from '../../utils/mobileAdsInit';
 import { getBannerRetryDelayMs } from '../../utils/adRetryPolicy';
 
 /**
@@ -54,6 +55,9 @@ export default function AdBanner({
   const [attAuthorized, setAttAuthorized] = useState(true);
   // Per-device developer switch: null until read, then true/false.
   const [devTestAds, setDevTestAdsState] = useState(null);
+  // True once mobileAds().initialize() has finished (or failed). The first
+  // request must wait for it so mediation adapters can provide bid signals.
+  const [sdkInitDone, setSdkInitDone] = useState(false);
   const isExpoGo = Constants?.executionEnvironment === 'storeClient';
   const adDebug = !!Constants?.expoConfig?.extra?.adDebug;
 
@@ -165,6 +169,15 @@ export default function AdBanner({
     }
     return () => { mounted = false; };
   }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || isExpoGo || !ENABLE_ADS) return undefined;
+    let cancelled = false;
+    waitForMobileAdsInit().then(() => {
+      if (!cancelled) setSdkInitDone(true);
+    });
+    return () => { cancelled = true; };
+  }, [isExpoGo]);
 
   // Developer test-ads switch (see utils/devTestAds.js). While ON, this device
   // only requests Google's demo unit, so no mediated network can serve live ads.
@@ -434,7 +447,7 @@ export default function AdBanner({
           </Text>
         </View>
       )}
-      {shouldLoad && devTestAds !== null && BannerAdComp && sizeConst && (!fixedSizeStyle || containerWidth >= minRequestWidth) && (
+      {shouldLoad && sdkInitDone && devTestAds !== null && BannerAdComp && sizeConst && (!fixedSizeStyle || containerWidth >= minRequestWidth) && (
         <View style={{ width: fixedSizeStyle ? minRequestWidth : '100%', height: fixedSizeStyle ? resolvedHeight : undefined, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }}>
           <BannerAdComp
             ref={bannerRef}

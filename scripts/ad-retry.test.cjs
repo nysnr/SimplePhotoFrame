@@ -56,7 +56,7 @@ test('TestFlight profile selects Google test ad units', () => {
   }
 });
 
-function bannerModule({ isPad = false } = {}) {
+function bannerModule({ isPad = false, sdkInit = Promise.resolve() } = {}) {
   let mounts = 0;
   let loads = 0;
   const dimensions = isPad ? { width: 1024, height: 1366 } : { width: 390, height: 844 };
@@ -90,7 +90,15 @@ function bannerModule({ isPad = false } = {}) {
       BANNER_REFRESH_IPAD_MS: 600000,
       BANNER_REFRESH_IPHONE_MS: 180000,
     },
-    '../../utils/attManager': { getStoredAttStatus: async () => 'authorized' },
+    '../../utils/attManager': {
+      getAttStatus: async () => 'authorized',
+      subscribeAttStatus: () => () => {},
+    },
+    '../../utils/devTestAds': {
+      loadDevTestAds: async () => false,
+      subscribeDevTestAds: () => () => {},
+    },
+    '../../utils/mobileAdsInit': { waitForMobileAdsInit: () => sdkInit },
     '../../utils/adRetryPolicy': loadSource('utils/adRetryPolicy.js'),
     'react-native-google-mobile-ads': {
       BannerAd: Banner,
@@ -178,3 +186,66 @@ for (const device of [
     await act(async () => root.unmount());
   });
 }
+
+test('banner waits for mobileAds().initialize() before its first request', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 100000 });
+  let finishInit;
+  const sdkInit = new Promise((resolve) => { finishInit = resolve; });
+  const banner = bannerModule({ sdkInit });
+  let root;
+
+  await act(async () => {
+    root = create(React.createElement(banner.AdBanner));
+  });
+  await act(async () => {
+    root.root.findAllByType('View').find((node) => node.props.onLayout).props.onLayout({
+      nativeEvent: { layout: { width: 390 } },
+    });
+  });
+  await act(async () => t.mock.timers.tick(5000));
+  assert.equal(banner.getMountCount(), 0, 'no ad request before the SDK has initialised');
+
+  await act(async () => finishInit());
+  assert.equal(banner.getMountCount(), 1, 'the first request starts once initialisation finishes');
+
+  await act(async () => root.unmount());
+});
+
+test('initializeMobileAds uses the default export and records adapter statuses', async () => {
+  const calls = [];
+  const adapters = [{ name: 'GADMediationAdapterUnity', description: '', state: 1 }];
+  const instance = {
+    setRequestConfiguration: async (config) => { calls.push(['config', config]); },
+    initialize: async () => { calls.push(['initialize']); return adapters; },
+    openAdInspector: async () => { calls.push(['inspector']); },
+  };
+  const MobileAds = () => instance;
+  const init = loadSource('utils/mobileAdsInit.js', {
+    '../config/adsConfig': { AD_TEST_DEVICE_IDS: ['abc'] },
+    // Same shape as react-native-google-mobile-ads 16.x: default + MobileAds, no lower-case mobileAds.
+    'react-native-google-mobile-ads': { default: MobileAds, MobileAds },
+  });
+
+  assert.equal(init.getMobileAdsInitState().status, 'idle');
+  const waited = init.waitForMobileAdsInit();
+  assert.equal(await init.initializeMobileAds(), true);
+  assert.equal(await init.initializeMobileAds(), true, 'second call reuses the first result');
+  assert.deepEqual(calls, [['config', { testDeviceIdentifiers: ['abc'] }], ['initialize']]);
+  const state = await waited;
+  assert.equal(state.status, 'done');
+  assert.deepEqual(state.adapters, adapters);
+
+  await init.openAdInspector();
+  assert.deepEqual(calls.at(-1), ['inspector']);
+});
+
+test('initializeMobileAds reports failure instead of silently skipping', async () => {
+  const init = loadSource('utils/mobileAdsInit.js', {
+    '../config/adsConfig': { AD_TEST_DEVICE_IDS: [] },
+    'react-native-google-mobile-ads': {},
+  });
+  assert.equal(await init.initializeMobileAds(), false);
+  const state = await init.waitForMobileAdsInit();
+  assert.equal(state.status, 'failed');
+  assert.match(state.error, /MobileAds export not found/);
+});
