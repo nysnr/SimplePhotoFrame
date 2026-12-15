@@ -24,6 +24,14 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getLocales } from 'expo-localization';
 import { AdBanner, InterstitialManager } from './components/ads';
+import { SevenSegmentText, SevenSegmentDate } from './components/SevenSegmentDisplay';
+import {
+  formatSegmentDate,
+  measureSegmentText,
+  measureSegmentDate,
+  fitSegmentHeight,
+  fitSegmentDateHeight,
+} from './utils/sevenSegment';
 import SlideshowPhoto, { TRANSITION_EFFECTS, DEFAULT_TRANSITION_EFFECT } from './components/SlideshowPhoto';
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
@@ -132,6 +140,19 @@ const translations = {
     'settings.clockDisplayStyle': 'Display style',
     'label.styleBox': 'Box',
     'label.styleBar': 'Bar',
+    'settings.clockDigitStyle': 'Number style',
+    'label.digitStandard': 'Standard',
+    'label.digitSegment': '7-segment',
+    'settings.clockTextColor': 'Clock & date color',
+    'label.colorAuto': 'Auto',
+    'clockColor.red': 'Red',
+    'clockColor.orange': 'Orange',
+    'clockColor.yellow': 'Yellow',
+    'clockColor.green': 'Green',
+    'clockColor.cyan': 'Cyan',
+    'clockColor.blue': 'Blue',
+    'clockColor.purple': 'Purple',
+    'clockColor.pink': 'Pink',
     'label.secondsOn': 'Seconds on',
     'label.secondsOff': 'Seconds off',
 
@@ -239,6 +260,19 @@ const translations = {
     'settings.clockDisplayStyle': '表示スタイル',
     'label.styleBox': 'ボックス',
     'label.styleBar': 'バー',
+    'settings.clockDigitStyle': '数字のスタイル',
+    'label.digitStandard': '標準',
+    'label.digitSegment': '7セグメント',
+    'settings.clockTextColor': '時計・日付の文字色',
+    'label.colorAuto': '自動',
+    'clockColor.red': '赤',
+    'clockColor.orange': 'オレンジ',
+    'clockColor.yellow': '黄',
+    'clockColor.green': '緑',
+    'clockColor.cyan': 'シアン',
+    'clockColor.blue': '青',
+    'clockColor.purple': '紫',
+    'clockColor.pink': 'ピンク',
     'label.secondsOn': '秒を表示',
     'label.secondsOff': '秒を表示しない',
 
@@ -346,6 +380,19 @@ const translations = {
     'settings.clockDisplayStyle': '显示样式',
     'label.styleBox': '方框',
     'label.styleBar': '条形',
+    'settings.clockDigitStyle': '数字样式',
+    'label.digitStandard': '标准',
+    'label.digitSegment': '七段数码',
+    'settings.clockTextColor': '时钟和日期颜色',
+    'label.colorAuto': '自动',
+    'clockColor.red': '红色',
+    'clockColor.orange': '橙色',
+    'clockColor.yellow': '黄色',
+    'clockColor.green': '绿色',
+    'clockColor.cyan': '青色',
+    'clockColor.blue': '蓝色',
+    'clockColor.purple': '紫色',
+    'clockColor.pink': '粉色',
     'label.secondsOn': '显示秒',
     'label.secondsOff': '不显示秒',
 
@@ -453,6 +500,19 @@ const translations = {
     'settings.clockDisplayStyle': 'Estilo de visualización',
     'label.styleBox': 'Caja',
     'label.styleBar': 'Barra',
+    'settings.clockDigitStyle': 'Estilo de números',
+    'label.digitStandard': 'Estándar',
+    'label.digitSegment': '7 segmentos',
+    'settings.clockTextColor': 'Color del reloj y la fecha',
+    'label.colorAuto': 'Auto',
+    'clockColor.red': 'Rojo',
+    'clockColor.orange': 'Naranja',
+    'clockColor.yellow': 'Amarillo',
+    'clockColor.green': 'Verde',
+    'clockColor.cyan': 'Cian',
+    'clockColor.blue': 'Azul',
+    'clockColor.purple': 'Morado',
+    'clockColor.pink': 'Rosa',
     'label.secondsOn': 'Segundos activados',
     'label.secondsOff': 'Segundos desactivados',
 
@@ -554,6 +614,22 @@ const hexToLuminance = (hex) => {
 
 // この輝度を超えるマットは明るい背景として扱い、濃色テキスト＋明るいプレートに切り替える。
 const LIGHT_MATTE_LUMINANCE_THRESHOLD = 0.15;
+
+// Clock/date text colours. 'auto' keeps the original behaviour (white on the
+// box overlay, dark or white on the bar depending on the matte).
+const CLOCK_TEXT_COLORS = {
+  auto: null,
+  // Vivid, LED-like colours that stay easy to read on photos and mattes.
+  // White/black are covered by 'auto'.
+  red: '#FF3B30',
+  orange: '#FF9500',
+  yellow: '#FFE600',
+  green: '#39FF14',
+  cyan: '#00E5FF',
+  blue: '#2F7BFF',
+  purple: '#B44CFF',
+  pink: '#FF2D95',
+};
 
 const getTheme = (matteColor) => {
   const gradient = matteGradients[matteColor] || matteGradients.dark;
@@ -707,6 +783,19 @@ export default function App() {
     'box',
     (value) => value === 'box' || value === 'bar'
   );
+  // 'standard' = normal font / 'segment' = 7-segment digital look (date in English)
+  const [clockDigitStyle, setClockDigitStyle, , resetClockDigitStyle] = usePersistedState(
+    'simplephotoframe.clockDigitStyle',
+    'standard',
+    (value) => value === 'standard' || value === 'segment'
+  );
+  const isSegmentDigits = clockDigitStyle === 'segment';
+  const [clockTextColor, setClockTextColor, , resetClockTextColor] = usePersistedState(
+    'simplephotoframe.clockTextColor',
+    'auto',
+    (value) => Object.prototype.hasOwnProperty.call(CLOCK_TEXT_COLORS, value)
+  );
+  const customClockColor = CLOCK_TEXT_COLORS[clockTextColor] || null;
   const [showSeconds, setShowSeconds, , resetShowSeconds] = usePersistedState(
     'simplephotoframe.showSeconds',
     true,
@@ -1347,6 +1436,8 @@ export default function App() {
             resetDateFormat();
             resetClockDateSize();
             resetClockDisplayStyle();
+            resetClockDigitStyle();
+            resetClockTextColor();
             resetShowSeconds();
             clockMovement.reset();
             nightBrightness.reset();
@@ -1552,7 +1643,12 @@ export default function App() {
                           styles.languageButtonText,
                           dateFormat === format && styles.activeLanguageButtonText
                         ]}>
-                          {formatDate(format)}
+                          {isSegmentDigits
+                            ? (() => {
+                              const parts = formatSegmentDate(now, format);
+                              return `${parts.digits} ${parts.weekday}`;
+                            })()
+                            : formatDate(format)}
                         </Text>
                       </TouchableOpacity>
                     ))}
@@ -1582,6 +1678,67 @@ export default function App() {
                     </Text>
                   </TouchableOpacity>
                 ))}
+              </View>
+
+              {/* 数字のスタイル（標準 / 7セグメント）。7セグメントでは日付を英語表記にする */}
+              <Text style={[styles.settingLabel, { marginTop: 16 }]}>{t('settings.clockDigitStyle')}</Text>
+              <View style={styles.languageButtons}>
+                {['standard', 'segment'].map((digitStyle) => (
+                  <TouchableOpacity
+                    key={digitStyle}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: clockDigitStyle === digitStyle }}
+                    style={[
+                      styles.languageButton,
+                      clockDigitStyle === digitStyle && styles.activeLanguageButton
+                    ]}
+                    onPress={() => setClockDigitStyle(digitStyle)}
+                  >
+                    <Text style={[
+                      styles.languageButtonText,
+                      clockDigitStyle === digitStyle && styles.activeLanguageButtonText
+                    ]}>
+                      {digitStyle === 'standard' ? t('label.digitStandard') : t('label.digitSegment')}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* 時計・日付の文字色（標準・7セグメントの両方に効く） */}
+              <Text style={[styles.settingLabel, { marginTop: 16 }]}>{t('settings.clockTextColor')}</Text>
+              <View style={styles.languageButtons}>
+                {Object.keys(CLOCK_TEXT_COLORS).map((colorKey) => {
+                  const selected = clockTextColor === colorKey;
+                  if (colorKey === 'auto') {
+                    return (
+                      <TouchableOpacity
+                        key={colorKey}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected }}
+                        style={[styles.languageButton, selected && styles.activeLanguageButton]}
+                        onPress={() => setClockTextColor(colorKey)}
+                      >
+                        <Text style={[styles.languageButtonText, selected && styles.activeLanguageButtonText]}>
+                          {t('label.colorAuto')}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  }
+                  return (
+                    <TouchableOpacity
+                      key={colorKey}
+                      accessibilityRole="radio"
+                      accessibilityLabel={t(`clockColor.${colorKey}`)}
+                      accessibilityState={{ selected }}
+                      style={[
+                        styles.clockColorSwatch,
+                        { backgroundColor: CLOCK_TEXT_COLORS[colorKey] },
+                        selected && styles.activeClockColorSwatch,
+                      ]}
+                      onPress={() => setClockTextColor(colorKey)}
+                    />
+                  );
+                })}
               </View>
 
               {/* 秒の表示オン/オフ（ボックス型・バー型で共通） */}
@@ -1988,17 +2145,35 @@ export default function App() {
     const showBarClock = isBarStyle && (showClock || showDate);
     const barTimeText = showClock ? formatTime() : '';
     const barDateText = showDate ? formatDate() : '';
-    const barTwoLine = shouldStackBarLayout({
-      availableWidth: maxW - 48,
-      timeText: barTimeText,
-      dateText: barDateText,
-      timeFontSize: styles.clockText.fontSize,
-      dateFontSize: styles.dateText.fontSize,
-      fontScale,
-    });
+    // 7-segment: digit height relative to the font size it replaces.
+    const SEGMENT_TIME_RATIO = 0.82;
+    const SEGMENT_DATE_RATIO = 0.62;
+    const segmentDateParts = formatSegmentDate(now, dateFormat);
+    const barAvailableWidth = maxW - 48;
+    const barTwoLine = isSegmentDigits
+      ? (showClock && showDate
+        && measureSegmentText(barTimeText, styles.clockText.fontSize * SEGMENT_TIME_RATIO)
+          + measureSegmentDate(segmentDateParts, styles.dateText.fontSize * SEGMENT_DATE_RATIO)
+          + 24 * fontScale > barAvailableWidth)
+      : shouldStackBarLayout({
+        availableWidth: barAvailableWidth,
+        timeText: barTimeText,
+        dateText: barDateText,
+        timeFontSize: styles.clockText.fontSize,
+        dateFontSize: styles.dateText.fontSize,
+        fontScale,
+      });
     const barLayout = getBarClockLayout(clockMovement.elapsedMs, { enabled: clockMovement.enabled });
-    const barTextColor = theme.isLight ? '#0F172A' : '#FFFFFF';
-    const barTimeNode = showClock ? (
+    const barTextColor = customClockColor || (theme.isLight ? '#0F172A' : '#FFFFFF');
+    const boxTextColor = customClockColor || '#fff';
+    const barTimeNode = showClock && isSegmentDigits ? (
+      <SevenSegmentText
+        key="time"
+        text={barTimeText}
+        color={barTextColor}
+        height={fitSegmentHeight(barTimeText, styles.clockText.fontSize * SEGMENT_TIME_RATIO, barAvailableWidth)}
+      />
+    ) : showClock ? (
       <Text
         key="time"
         numberOfLines={1}
@@ -2009,7 +2184,14 @@ export default function App() {
         {barTimeText}
       </Text>
     ) : null;
-    const barDateNode = showDate ? (
+    const barDateNode = showDate && isSegmentDigits ? (
+      <SevenSegmentDate
+        key="date"
+        parts={segmentDateParts}
+        color={barTextColor}
+        height={fitSegmentDateHeight(segmentDateParts, styles.dateText.fontSize * SEGMENT_DATE_RATIO, barAvailableWidth)}
+      />
+    ) : showDate ? (
       <Text
         key="date"
         numberOfLines={1}
@@ -2133,8 +2315,26 @@ export default function App() {
                 onLayout={(event) => setClockAreaHeight(event.nativeEvent.layout.height)}
               >
                 <View style={[styles.clockOverlay, getClockPlacement(clockMovement.position)]}>
-                  {showClock && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={[styles.clockText, { fontSize: styles.clockText.fontSize * clockFontScale }]}>{formatTime()}</Text>}
-                  {showDate && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={[styles.dateText, { fontSize: styles.dateText.fontSize * clockFontScale }]}>{formatDate()}</Text>}
+                  {showClock && isSegmentDigits && (
+                    <SevenSegmentText
+                      text={formatTime()}
+                      color={boxTextColor}
+                      shadow
+                      height={fitSegmentHeight(formatTime(), styles.clockText.fontSize * clockFontScale * SEGMENT_TIME_RATIO, maxW * 0.9 - 40)}
+                    />
+                  )}
+                  {showDate && isSegmentDigits && (
+                    <View style={{ marginTop: styles.dateText.fontSize * clockFontScale * 0.3 }}>
+                      <SevenSegmentDate
+                        parts={segmentDateParts}
+                        color={boxTextColor}
+                        shadow
+                        height={fitSegmentDateHeight(segmentDateParts, styles.dateText.fontSize * clockFontScale * SEGMENT_DATE_RATIO, maxW * 0.9 - 40)}
+                      />
+                    </View>
+                  )}
+                  {showClock && !isSegmentDigits && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={[styles.clockText, { fontSize: styles.clockText.fontSize * clockFontScale, color: boxTextColor }]}>{formatTime()}</Text>}
+                  {showDate && !isSegmentDigits && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={[styles.dateText, { fontSize: styles.dateText.fontSize * clockFontScale, color: boxTextColor }]}>{formatDate()}</Text>}
                 </View>
               </View>
             </SafeAreaView>
@@ -2707,6 +2907,19 @@ export default function App() {
   },
   activeLanguageButtonText: {
     color: theme.accentStrong,
+  },
+  clockColorSwatch: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    marginRight: 4,
+    marginBottom: 4,
+    borderWidth: 2,
+    borderColor: theme.border,
+  },
+  activeClockColorSwatch: {
+    borderWidth: 4,
+    borderColor: theme.accent,
   },
   colorGrid: {
     flexDirection: 'row',
