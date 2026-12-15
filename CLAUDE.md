@@ -50,9 +50,12 @@ npx expo install <package>   # npm install ではなくこちらで追加する
 
 ## 状況（2026-12-14 時点）
 
-- 1.0.14 準備中（2026-12-15、未ビルド）: 広告 SDK の初期化が一度も動いていなかった不具合を修正。`mod.default?.mobileAds` を探していたが、react-native-google-mobile-ads 16.x の書き出しは `default` と `MobileAds` だけなので、`initialize()` も `setRequestConfiguration()` も呼ばれていなかった（Ad Inspector の Adapters が「No Adapters Found」になる原因）。初期化は `utils/mobileAdsInit.js` に移し、バナーは初期化の完了を待ってから読み込む。ヘルプの「バージョン」を7回タップすると、開発者用の欄（初期化結果、アダプタごとの状態、Ad Inspector を開くボタン）が出る。
-- 1.0.14 の新機能（未ビルド）: 時計・日付の「数字のスタイル」に「7セグメント」を追加（`components/SevenSegmentDisplay.js`、`utils/sevenSegment.js`）。ボックス型・バー型のどちらでも使える。7セグメントのときは、日付を端末の言語にかかわらず英語表記（`12-16-2026 WED` の形、曜日は3文字で、14セグメント表示）にする。桁はすべて同じ幅で、秒や日付が変わっても表示の幅は変わらない。
-- 1.0.14 の新機能（未ビルド）: 時計・日付の文字色を選べる（自動＋LED風の鮮やかな8色（赤・オレンジ・黄・緑・シアン・青・紫・ピンク）、`CLOCK_TEXT_COLORS`）。初期値「自動」は従来どおり（ボックス型は白、バー型はマットに合わせて白か黒）。標準・7セグメントの両方に効く。
+- 1.0.14（ビルド53）を 2026-12-15 に審査へ提出（手動リリース。承認後に自分で公開する）。TestFlight で「Ads SDK: done」、Mobile Ads・Unity・Vungle の3つが Ready を確認済み。新機能の文章は `release-notes/1.0.14.md`。
+- 1.0.14 の修正: 広告 SDK の初期化が一度も動いていなかった不具合を修正。`mod.default?.mobileAds` を探していたが、react-native-google-mobile-ads 16.x の書き出しは `default` と `MobileAds` だけなので、`initialize()` も `setRequestConfiguration()` も呼ばれていなかった（Ad Inspector の Adapters が「No Adapters Found」になる原因）。初期化は `utils/mobileAdsInit.js` に移し、バナーは初期化の完了を待ってから読み込む。ヘルプの「バージョン」を7回タップすると、開発者用の欄（初期化結果、アダプタごとの状態、Ad Inspector を開くボタン）が出る。
+  - 既知の不具合（次の版で直す）: 開発者用の欄の「Open Ad Inspector」は、ヘルプ画面（Modal）の裏に出ようとして表示されない。2回目は「already open」（エラー17）。当面はアプリを完全に終了し、最初の画面で AdMob 管理画面のジェスチャーで開く。
+- 年齢区分の新しい質問（位置情報の共有など、期限 2027-01-15）は、1.0.14 の公開後に回答する（答えは「いいえ」、ほかは今のまま）。
+- 1.0.14 の新機能: 時計・日付の「数字のスタイル」に「7セグメント」を追加（`components/SevenSegmentDisplay.js`、`utils/sevenSegment.js`）。ボックス型・バー型のどちらでも使える。7セグメントのときは、日付を端末の言語にかかわらず英語表記（`12-16-2026 WED` の形、曜日は3文字で、14セグメント表示）にする。桁はすべて同じ幅で、秒や日付が変わっても表示の幅は変わらない。
+- 1.0.14 の新機能: 時計・日付の文字色を選べる（自動＋LED風の鮮やかな8色（赤・オレンジ・黄・緑・シアン・青・紫・ピンク）、`CLOCK_TEXT_COLORS`）。初期値「自動」は従来どおり（ボックス型は白、バー型はマットに合わせて白か黒）。標準・7セグメントの両方に効く。
 
 - 1.0.13 を App Store で公開済み。内容: 写真の切り替え効果、日付の表示形式「月日と曜日のみ」（初期値は年あり）、ATT の説明画面、Liftoff Monetize の追加、Unity 推奨の SKAdNetwork ID 76件、開発者用テスト広告スイッチ。
 - LP の「今回の新機能」を 1.0.13 に更新し、その下に「これまでのアップデート」（1.0.12・1.0.11 の要約）を追加した。次の版を出すときは、今の版をこの一覧の先頭に移して1行に要約する。
