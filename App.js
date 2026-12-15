@@ -27,7 +27,14 @@ import { AdBanner, InterstitialManager } from './components/ads';
 import SlideshowPhoto, { TRANSITION_EFFECTS, DEFAULT_TRANSITION_EFFECT } from './components/SlideshowPhoto';
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
-import { runAttFlow, initializeMobileAds } from './utils/attManager';
+import { runAttFlow } from './utils/attManager';
+import {
+  initializeMobileAds,
+  getMobileAdsInitState,
+  subscribeMobileAdsInit,
+  openAdInspector,
+  ADAPTER_STATE_READY,
+} from './utils/mobileAdsInit';
 import { loadDevTestAds, setDevTestAds } from './utils/devTestAds';
 import useClockMovement, { getClockPlacement, getClockFontScale, getBarClockLayout, shouldStackBarLayout, formatClockTime } from './utils/useClockMovement';
 import usePersistedState from './utils/usePersistedState';
@@ -612,11 +619,29 @@ export default function App() {
   // line in Help 7 times (within ~4 s) to toggle. See utils/devTestAds.js.
   const [devTestAdsOn, setDevTestAdsOn] = useState(false);
   const versionTapRef = useRef({ count: 0, first: 0 });
+  // Developer panel (ads SDK status + Ad Inspector). Shown for the rest of the
+  // session after the 7-tap gesture, so it stays visible while the test-ads
+  // switch is turned back OFF (Ad Inspector needs real ad units).
+  const [devPanelVisible, setDevPanelVisible] = useState(false);
+  const [adsInitState, setAdsInitState] = useState(() => getMobileAdsInitState());
+  const [adInspectorError, setAdInspectorError] = useState(null);
   useEffect(() => {
     let cancelled = false;
     loadDevTestAds().then((on) => { if (!cancelled) setDevTestAdsOn(!!on); });
-    return () => { cancelled = true; };
+    const unsubscribe = subscribeMobileAdsInit((next) => {
+      if (!cancelled) setAdsInitState(next);
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
+  const handleOpenAdInspector = () => {
+    setAdInspectorError(null);
+    openAdInspector().catch((e) => {
+      setAdInspectorError(String(e?.message || e));
+    });
+  };
   const handleVersionTap = () => {
     const now = Date.now();
     const tap = versionTapRef.current;
@@ -628,6 +653,7 @@ export default function App() {
     if (tap.count >= 7) {
       tap.count = 0;
       tap.first = 0;
+      setDevPanelVisible(true);
       setDevTestAds(!devTestAdsOn).then((on) => setDevTestAdsOn(!!on));
     }
   };
@@ -1780,6 +1806,42 @@ export default function App() {
                     ) : null}
                   </View>
                 </View>
+
+                {/* 開発者用（バージョンを7回タップで表示）: 広告SDKの初期化結果と Ad Inspector */}
+                {devPanelVisible ? (
+                  <View style={styles.settingSection}>
+                    <Text style={styles.settingLabel}>Developer</Text>
+                    <View style={styles.aboutCard}>
+                      <Text style={styles.aboutMeta}>Test ads: {devTestAdsOn ? 'ON' : 'OFF'}</Text>
+                      <Text style={styles.aboutMeta}>
+                        Ads SDK: {adsInitState.status}
+                        {adsInitState.finishedAt && adsInitState.startedAt
+                          ? ` (${adsInitState.finishedAt - adsInitState.startedAt} ms)`
+                          : ''}
+                      </Text>
+                      {adsInitState.error ? (
+                        <Text style={styles.aboutMeta}>Error: {adsInitState.error}</Text>
+                      ) : null}
+                      {adsInitState.status === 'done' && adsInitState.adapters.length === 0 ? (
+                        <Text style={styles.aboutMeta}>Adapters: none</Text>
+                      ) : null}
+                      {adsInitState.adapters.map((adapter) => (
+                        <Text key={adapter.name} style={styles.aboutMeta}>
+                          {adapter.state === ADAPTER_STATE_READY ? 'Ready' : 'Not ready'}: {adapter.name}
+                          {adapter.description ? ` - ${adapter.description}` : ''}
+                        </Text>
+                      ))}
+                    </View>
+                    <View style={[styles.languageButtons, { marginTop: 8 }]}>
+                      <TouchableOpacity style={styles.languageButton} onPress={handleOpenAdInspector}>
+                        <Text style={styles.languageButtonText}>Open Ad Inspector</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {adInspectorError ? (
+                      <Text style={styles.aboutMeta}>Ad Inspector: {adInspectorError}</Text>
+                    ) : null}
+                  </View>
+                ) : null}
 
                 {/* 法的事項 */}
                 <View style={styles.settingSection}>

@@ -50,6 +50,8 @@ npx expo install <package>   # npm install ではなくこちらで追加する
 
 ## 状況（2026-12-14 時点）
 
+- 1.0.14 準備中（2026-12-15、未ビルド）: 広告 SDK の初期化が一度も動いていなかった不具合を修正。`mod.default?.mobileAds` を探していたが、react-native-google-mobile-ads 16.x の書き出しは `default` と `MobileAds` だけなので、`initialize()` も `setRequestConfiguration()` も呼ばれていなかった（Ad Inspector の Adapters が「No Adapters Found」になる原因）。初期化は `utils/mobileAdsInit.js` に移し、バナーは初期化の完了を待ってから読み込む。ヘルプの「バージョン」を7回タップすると、開発者用の欄（初期化結果、アダプタごとの状態、Ad Inspector を開くボタン）が出る。
+
 - 1.0.13 を App Store で公開済み。内容: 写真の切り替え効果、日付の表示形式「月日と曜日のみ」（初期値は年あり）、ATT の説明画面、Liftoff Monetize の追加、Unity 推奨の SKAdNetwork ID 76件、開発者用テスト広告スイッチ。
 - LP の「今回の新機能」を 1.0.13 に更新し、その下に「これまでのアップデート」（1.0.12・1.0.11 の要約）を追加した。次の版を出すときは、今の版をこの一覧の先頭に移して1行に要約する。
 - 広告の分析（2026-12-14、AdMob の直近30日）:

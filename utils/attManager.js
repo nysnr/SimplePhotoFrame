@@ -1,6 +1,5 @@
 import { Platform, AppState, Linking } from 'react-native';
 import Constants from 'expo-constants';
-import { AD_TEST_DEVICE_IDS } from '../config/adsConfig';
 
 const ATT_STATUS_KEY = 'simplephotoframe.attConsentStatus.v2';
 const ATT_PROMPTED_KEY = 'simplephotoframe.attPromptedAt.v2';
@@ -198,28 +197,8 @@ const present = async (kind, options) => {
 const currentAppVersion = () =>
   String(Constants?.expoConfig?.version || Constants?.nativeAppVersion || 'unknown');
 
-export const initializeMobileAds = async () => {
-  try {
-    const RNGoogleMobileAds = await import('react-native-google-mobile-ads');
-    const mobileAds = RNGoogleMobileAds.default?.mobileAds || RNGoogleMobileAds.mobileAds;
-    if (!mobileAds) return false;
-    // Pin the developer's own devices to test ads. This must be applied before
-    // initialize() so it is in effect for every request. Without it, the 24/7
-    // photo-frame devices would generate real impressions on our own ad units,
-    // which is what triggered the AdMob invalid-traffic suspension.
-    if (AD_TEST_DEVICE_IDS.length > 0) {
-      try {
-        await mobileAds().setRequestConfiguration({ testDeviceIdentifiers: AD_TEST_DEVICE_IDS });
-      } catch {
-        // Non-fatal: fall through so ads still initialise.
-      }
-    }
-    await mobileAds().initialize();
-    return true;
-  } catch {
-    return false;
-  }
-};
+// Moved to utils/mobileAdsInit.js (v1.0.14). Re-exported for existing callers.
+export { initializeMobileAds } from './mobileAdsInit';
 
 export const ATT_STATUS = {
   NOT_DETERMINED: STATUS_NOT_DETERMINED,
