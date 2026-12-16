@@ -21,7 +21,7 @@
 - `utils/` … `adRetryPolicy`（No Fill 時の再試行）、`attManager`（ATT の状態）、`devTestAds`（開発者用テスト広告スイッチ）、`useClockMovement`（焼き付き防止の位置移動）、`usePersistedState`（AsyncStorage 保存）など
 - `site/` … LP（Vercel、多言語: ルート=英語 / en / ja / es / zh-Hans、全言語で同じデザイン）
 - `docs/` … privacy / support / terms
-- 仕様書: `.trae/documents/`（時計バー型表示の仕様、収益化最適化プラン）
+- 仕様書: `.trae/documents/`（時計バー型表示の仕様、収益化最適化プラン、コラージュ表示の仕様 `collage-spec.md` と見本 `collage-preview.html`）
 
 ## コマンド
 

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コラージュ配置の見本</title>
+<meta name="claude:search" content="フォトフレームアプリのコラージュ表示の見本。設定した大きさの時計の場所を先に確保し、残りの場所に写真2枚をトリミングせずに並べる様子を、iPad と iPhone の画面の絵で見比べられる。時計の大きさ・位置・ボックス型とバー型、広告あり・なしを切り替えられる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=Inter+Tight:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17181b;--panel:#202227;--ink:#f1efe9;--mute:#a6a39b;--line:#34363c;--bezel:#0b0b0d;--screen:#101113;--clock:#ffc65c;--ad:#3a3d44}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:0 0 10px}
+h2{font-size:24px;line-height:1.2;margin:0 0 8px}
+.lede{color:var(--mute);max-width:70ch;margin:0}
+.controls{display:grid;gap:12px;margin-top:22px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.lab{color:var(--mute);font-size:14px;width:5.5em}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:0;border-left:1px solid var(--line);padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.seg button:focus-visible{outline:2px solid var(--clock);outline-offset:-2px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(var(--card,300px),1fr));margin-top:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.dev{background:var(--bezel);border-radius:18px;padding:var(--bz,10px)}
+.dev svg{display:block;width:100%;height:auto;border-radius:6px}
+.meta{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:14px;color:var(--mute)}
+.meta b{color:var(--ink);font-size:15px}
+.tag{flex:0 0 auto;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:13px}
+.tag.single{border-color:#6b4f2a;color:var(--clock)}
+.seq{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;margin-top:18px}
+.seq .card{flex:0 0 min(78vw,var(--seqw,340px));scroll-snap-align:start}
+.queue{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px;color:var(--mute)}
+.chip i{display:inline-block;border-radius:2px}
+.notes{display:grid;gap:14px 28px;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));margin-top:18px;color:var(--mute);font-size:15px}
+.notes b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+.sec{border-top:1px solid var(--line)}
+footer{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style></head><body>
+
+<section class="band"><div class="wrap">
+  <h1>コラージュ配置の見本</h1>
+  <p class="lede">設定した大きさの時計の場所を先に確保し、残りの場所に写真2枚をトリミングせずに並べます。並べ方は、写真がいちばん大きく見える形を自動で選びます。時計の文字の大きさは変わりません。位置の「自動」は、ボックス型の時計を8か所（上・下の左・中央・右と、左右の真ん中）で試し、写真がいちばん大きく見える場所に置きます。点線は時計のために空けた場所で、実際の画面には出ません。</p>
+  <div class="controls">
+    <div class="row"><span class="lab">端末</span><div class="seg" id="c-device"></div></div>
+    <div class="row"><span class="lab">向き</span><div class="seg" id="c-orient"></div></div>
+    <div class="row"><span class="lab">広告</span><div class="seg" id="c-ads"></div></div>
+    <div class="row"><span class="lab">時計の形</span><div class="seg" id="c-style"></div></div>
+    <div class="row"><span class="lab">大きさ</span><div class="seg" id="c-size"></div></div>
+    <div class="row"><span class="lab">位置</span><div class="seg" id="c-pos"></div></div>
+  </div>
+  <div class="grid" id="pairs"></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>位置を固定して、1時間ごとに動かしたとき</h2>
+  <p class="lede">焼き付き防止がオンのときは、今のアプリと同じように時計が1時間ごとに場所を移ります。そのたびに、写真の並べ方も組み直します。下は同じ2枚（縦＋横）での例です。</p>
+  <div class="seq" id="moves"></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>スライドショーで続けて見たとき</h2>
+  <p class="lede">選ばれた写真の並び（下の一覧）から、2〜3枚先まで見て相性のいい相手と組ませます。上で選んだ時計の位置で並べています。「自動」のときは、時計がどこへ動くかが分かります。「30分ごとに動かす」は、写真の切り替えを10分ごととした例で、3画面ごとに時計の場所を選び直し、その間は同じ場所のまま写真を並べます。</p>
+  <div class="row" style="margin-top:14px"><span class="lab">自動のとき</span><div class="seg" id="c-move"></div></div>
+  <div class="queue" id="queue"></div>
+  <div class="seq" id="seq"></div>
+  <div class="notes">
+    <div><b>時計の場所が先</b>時計の大きさは設定のとおり。写真は時計の場所を避けて並べます。</div>
+    <div><b>トリミングしない</b>写真は元の比率のまま。余白は背景色（マット）になります。</div>
+    <div><b>小さすぎる写真を作らない</b>2枚の面積の差が5倍を超える並べ方は選びません。組めないときは1枚だけ表示します。</div>
+    <div><b>並び順はなるべく守る</b>後ろの写真のほうが1割以上大きく見えるときだけ、順番を入れ替えます。</div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">写真はすべて見本の絵です。画面サイズはポイント単位で、iPad Pro 13インチ 1376×1032、iPad Air 2 1024×768（iOS 15.1 で動く最古の iPad の大きさ）、iPhone 16 Pro 874×402、iPhone SE 第1世代 568×320（iOS 15.1 で動く最小の iPhone）。時計の小・中・大・特大は、アプリと同じ文字の大きさ（時刻は横向き 96・縦向き 108 に 0.55／0.72／1.18／1.42 を掛けた値、日付は 54・60 に 0.52／0.68／1.05／1.30）で、秒あり・年ありの表示で計算しています。画面に収まらないときは、アプリと同じように文字を縮めます。iPhone 16 Pro はノッチとホームバーの分を避けて時計を置きます。「広告あり」はアダプティブバナーの高さ（iPad 90・iPhone 50）を画面の下に空けます。</div></footer>
+
+<script>
+{
+const G = 8;
+const MIN_BALANCE = 0.2;
+const LOOKAHEAD = 2;
+const CUTS = 60;
+
+const rect = (x, y, w, h) => ({ x, y, width: w, height: h });
+const area = (r) => (r ? r.width * r.height : 0);
+const fit = (ratio, bw, bh) => {
+  if (bw <= 0 || bh <= 0) return { w: 0, h: 0 };
+  let w = bw, h = w / ratio;
+  if (h > bh) { h = bh; w = h * ratio; }
+  return { w, h };
+};
+const fitIn = (ratio, R) => {
+  const s = fit(ratio, R.width, R.height);
+  return rect(R.x + (R.width - s.w) / 2, R.y + (R.height - s.h) / 2, s.w, s.h);
+};
+
+// Largest free rectangle spanning columns [x0, x1] (or rows [y0, y1]) that
+// does not touch the clock box C.
+const freeX = (x0, x1, C, W, H) => {
+  if (x1 - x0 <= 1) return null;
+  if (!(x0 < C.x + C.width && x1 > C.x)) return rect(x0, 0, x1 - x0, H);
+  const above = C.y - G, below = H - (C.y + C.height + G);
+  if (Math.max(above, below) <= 1) return null;
+  return above >= below ? rect(x0, 0, x1 - x0, above) : rect(x0, C.y + C.height + G, x1 - x0, below);
+};
+const freeY = (y0, y1, C, W, H) => {
+  if (y1 - y0 <= 1) return null;
+  if (!(y0 < C.y + C.height && y1 > C.y)) return rect(0, y0, W, y1 - y0);
+  const left = C.x - G, right = W - (C.x + C.width + G);
+  if (Math.max(left, right) <= 1) return null;
+  return left >= right ? rect(0, y0, left, y1 - y0) : rect(C.x + C.width + G, y0, right, y1 - y0);
+};
+
+// Both photos inside one region: side by side or stacked, centred.
+const pairInRegion = (ra, rb, R) => {
+  const out = [];
+  const h = Math.min(R.height, (R.width - G) / (ra + rb));
+  if (h > 0) {
+    const bw = h * ra + G + h * rb, x = R.x + (R.width - bw) / 2, y = R.y + (R.height - h) / 2;
+    out.push(['row', [rect(x, y, h * ra, h), rect(x + h * ra + G, y, h * rb, h)]]);
+  }
+  const w = Math.min(R.width, (R.height - G) / (1 / ra + 1 / rb));
+  if (w > 0) {
+    const bh = w / ra + G + w / rb, x = R.x + (R.width - w) / 2, y = R.y + (R.height - bh) / 2;
+    out.push(['column', [rect(x, y, w, w / ra), rect(x, y + w / ra + G, w, w / rb)]]);
+  }
+  return out;
+};
+
+const regionsOf = (C, W, H) => [
+  freeX(0, W, C, W, H), freeY(0, H, C, W, H),
+  freeX(0, C.x - G, C, W, H), freeX(C.x + C.width + G, W, C, W, H),
+  freeY(0, C.y - G, C, W, H), freeY(C.y + C.height + G, H, C, W, H),
+].filter(Boolean);
+
+const score = (photos) => {
+  const [a, b] = photos.map(area);
+  if (a <= 1 || b <= 1) return -1;
+  if (Math.min(a, b) / Math.max(a, b) < MIN_BALANCE) return -1;
+  return a + b;
+};
+
+// Best arrangement of two photos (ratios w/h) around the reserved clock box C.
+const layoutAround = (ra, rb, W, H, C) => {
+  const cands = [];
+  for (const R of regionsOf(C, W, H)) for (const c of pairInRegion(ra, rb, R)) cands.push(c);
+  for (let i = 1; i < CUTS; i += 1) {
+    const x = (W * i) / CUTS;
+    const L = freeX(0, x - G / 2, C, W, H), Rr = freeX(x + G / 2, W, C, W, H);
+    if (L && Rr) {
+      cands.push(['splitX', [fitIn(ra, L), fitIn(rb, Rr)]]);
+      cands.push(['splitX', [fitIn(ra, Rr), fitIn(rb, L)]]);
+    }
+    const y = (H * i) / CUTS;
+    const T = freeY(0, y - G / 2, C, W, H), B = freeY(y + G / 2, H, C, W, H);
+    if (T && B) {
+      cands.push(['splitY', [fitIn(ra, T), fitIn(rb, B)]]);
+      cands.push(['splitY', [fitIn(ra, B), fitIn(rb, T)]]);
+    }
+  }
+  let best = null;
+  for (const [type, photos] of cands) {
+    const s = score(photos);
+    if (s > 0 && (!best || s > best.score)) best = { type, photos, score: s };
+  }
+  if (!best) return null;
+  best.fill = best.score / (W * H);
+  return best;
+};
+
+const layoutSingle = (r, W, H, C) => {
+  let best = null;
+  for (const R of regionsOf(C, W, H)) {
+    const p = fitIn(r, R);
+    if (!best || area(p) > area(best)) best = p;
+  }
+  return { type: 'single', photos: [best], score: area(best), fill: area(best) / (W * H) };
+};
+
+const planNextFrame = (ratios, W, H, C) => {
+  let best = null;
+  const last = Math.min(ratios.length - 1, LOOKAHEAD);
+  for (let j = 1; j <= last; j += 1) {
+    const l = layoutAround(ratios[0], ratios[j], W, H, C);
+    if (l && (!best || l.score > best.layout.score * 1.1)) best = { layout: l, indices: [0, j] };
+  }
+  return best || { layout: layoutSingle(ratios[0], W, H, C), indices: [0] };
+};
+
+// ---- preview ----
+const SHAPES = [
+  { key: 'tall', name: '縦', r: 3 / 4, hue: 205 },
+  { key: 'xtall', name: '縦長', r: 9 / 16, hue: 340 },
+  { key: 'sq', name: '正方形', r: 1, hue: 150 },
+  { key: 'wide', name: '横', r: 4 / 3, hue: 30 },
+  { key: 'xwide', name: '横長', r: 16 / 9, hue: 260 },
+  { key: 'pano', name: 'パノラマ', r: 3, hue: 185 },
+];
+// Screen sizes in points. inset = safe area [left, top, right, bottom] for
+// landscape (land) and portrait (port); the clock stays inside it.
+const DEVICES = {
+  ipadNew: { name: 'iPad Pro 13インチ（最新）', long: 1376, short: 1032, ad: 90, bezel: 12, card: 300, land: [0, 0, 0, 20], port: [0, 0, 0, 20] },
+  ipadOld: { name: 'iPad Air 2（最古）', long: 1024, short: 768, ad: 90, bezel: 14, card: 280, land: [0, 0, 0, 0], port: [0, 0, 0, 0] },
+  iphoneNew: { name: 'iPhone 16 Pro（最新）', long: 874, short: 402, ad: 50, bezel: 8, card: 260, land: [62, 0, 62, 21], port: [0, 62, 0, 34] },
+  iphoneOld: { name: 'iPhone SE 第1世代（最古）', long: 568, short: 320, ad: 50, bezel: 10, card: 230, land: [0, 0, 0, 0], port: [0, 0, 0, 0] },
+};
+// The app's own clock sizes (App.js styles.clockText / dateText):
+// time = 96 (landscape) or 108 (portrait) x factor, date = 54 or 60 x factor.
+const SIZES = [['small', '小', 0.55, 0.52], ['medium', '中', 0.72, 0.68], ['large', '大', 1.18, 1.05], ['extraLarge', '特大', 1.42, 1.3]];
+const TIME_TEXT = '10:24:36';
+const DATE_TEXT = '2026年12月16日(水)';
+// Rough text widths: Menlo digits ~0.6em + 1pt letter spacing; date mixes
+// digits (~0.55em) and kanji (1em).
+const timeWidth = (t) => TIME_TEXT.length * (t * 0.6 + 1);
+const dateWidth = (d) => [...DATE_TEXT].reduce((s, ch) => s + (/[0-9()]/.test(ch) ? 0.55 : 1), 0) * d;
+const MARGIN = 16;
+const BOX_POS = [['auto', '自動（写真に合わせて）'], ['bottom-center', '下中央'], ['bottom-left', '左下'], ['top-left', '左上'], ['top-center', '上中央'], ['top-right', '右上'], ['bottom-right', '右下']];
+const BAR_POS = [['bottom', '下'], ['top', '上']];
+const TYPE_NAME = { row: '横並び', column: '縦積み', splitX: '左右に分けて', splitY: '上下に分けて', single: '1枚表示' };
+const state = { device: 'ipadNew', land: true, ads: false, style: 'box', size: 'medium', pos: 'auto', move: '30' };
+// Candidate spots for the automatic position: the six fixed ones plus the
+// middle of the left and right edges.
+const AUTO = ['bottom-center', 'bottom-left', 'top-left', 'top-center', 'top-right', 'bottom-right', 'middle-left', 'middle-right'];
+const POS_NAME = { 'bottom-center': '下中央', 'bottom-left': '左下', 'top-left': '左上', 'top-center': '上中央', 'top-right': '右上', 'bottom-right': '右下', 'middle-left': '左の中央', 'middle-right': '右の中央', top: '上', bottom: '下' };
+let uid = 0;
+
+const frame = () => {
+  const dev = DEVICES[state.device];
+  const SW = state.land ? dev.long : dev.short, SH = state.land ? dev.short : dev.long;
+  const inset = state.land ? dev.land : dev.port;
+  return { dev, SW, SH, W: SW, H: SH - (state.ads ? dev.ad : 0), inset };
+};
+
+// Clock box in the app's own sizes. Returns the drawn plate (P), the reserved
+// area (C, plate plus its margin out to the screen edges) and font sizes.
+const clockBox = (W, H, style, pos) => {
+  const { inset } = frame();
+  const [il, it, ir, ib] = inset;
+  const bottomInset = state.ads ? 0 : ib;
+  const sz = SIZES.find((s) => s[0] === state.size);
+  let t = (state.land ? 96 : 108) * sz[2];
+  let d = (state.land ? 54 : 60) * sz[3];
+  const maxW = W - il - ir - MARGIN * 2;
+  if (style === 'bar') {
+    let one = timeWidth(t) + 20 + dateWidth(d) + 36;
+    let stacked = one > maxW;
+    let pw = stacked ? Math.max(timeWidth(t), dateWidth(d)) + 36 : one;
+    if (pw > maxW) { const k = maxW / pw; t *= k; d *= k; pw = maxW; }
+    const ph = (stacked ? t * 1.2 + d * 1.25 : Math.max(t * 1.2, d * 1.25)) + 16;
+    const y = pos === 'top' ? it + MARGIN : H - bottomInset - MARGIN - ph;
+    const P = rect((W - pw) / 2, y, pw, ph);
+    const C = pos === 'top' ? rect(0, 0, W, y + ph) : rect(0, y, W, H - y);
+    return { t, d, P, C, stacked, style };
+  }
+  let pw = Math.max(timeWidth(t), dateWidth(d)) + 36;
+  if (pw > maxW) { const k = maxW / pw; t *= k; d *= k; pw = maxW; }
+  const ph = t * 1.2 + 4 + d * 1.25 + 24;
+  const [v, h] = pos.split('-');
+  const x = h === 'left' ? il + MARGIN : h === 'right' ? W - ir - MARGIN - pw : (W - pw) / 2;
+  const y = v === 'top' ? it + MARGIN : v === 'middle' ? (H - ph) / 2 : H - bottomInset - MARGIN - ph;
+  const P = rect(x, y, pw, ph);
+  // Reserve out to the screen edges on the sides the clock is anchored to.
+  const cx0 = h === 'left' ? 0 : x, cx1 = h === 'right' ? W : x + pw;
+  const cy0 = v === 'top' ? 0 : y, cy1 = v === 'bottom' ? H : y + ph;
+  return { t, d, P, C: rect(cx0, cy0, cx1 - cx0, cy1 - cy0), style };
+};
+
+const photoSvg = (r, hue) => {
+  const id = 'g' + (uid++);
+  const { x, y, width: w, height: h } = r;
+  const sun = Math.min(w, h) * 0.12;
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${hue} 55% 72%)"/><stop offset="1" stop-color="hsl(${hue} 45% 88%)"/></linearGradient><clipPath id="c${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/></clipPath></defs><g clip-path="url(#c${id})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id})"/><circle cx="${x + w * 0.72}" cy="${y + h * 0.3}" r="${sun}" fill="hsl(${(hue + 40) % 360} 90% 92%)"/><path d="M${x} ${y + h * 0.78} Q${x + w * 0.3} ${y + h * 0.52} ${x + w * 0.58} ${y + h * 0.74} T${x + w} ${y + h * 0.64} V${y + h} H${x} Z" fill="hsl(${hue} 40% 42%)"/><path d="M${x} ${y + h * 0.9} Q${x + w * 0.45} ${y + h * 0.7} ${x + w} ${y + h * 0.86} V${y + h} H${x} Z" fill="hsl(${hue} 45% 30%)"/></g>`;
+};
+
+const MONO = 'Menlo,Consolas,monospace';
+const clockSvg = (k) => {
+  const { C, P, t, d } = k;
+  let out = `<rect x="${C.x + 2}" y="${C.y + 2}" width="${C.width - 4}" height="${C.height - 4}" rx="6" fill="none" stroke="#ffffff38" stroke-width="2" stroke-dasharray="8 6"/>`;
+  out += `<rect x="${P.x}" y="${P.y}" width="${P.width}" height="${P.height}" rx="${k.style === 'bar' ? 18 : 22}" fill="#ffffff0d" stroke="#ffffff1a"/>`;
+  const cx = P.x + P.width / 2;
+  const time = (x, y) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="${t}" fill="var(--clock)" textLength="${timeWidth(t) - 1}" lengthAdjust="spacingAndGlyphs">${TIME_TEXT}</text>`;
+  const date = (x, y) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Zen Kaku Gothic New,system-ui" font-size="${d}" fill="var(--ink)" textLength="${dateWidth(d)}" lengthAdjust="spacingAndGlyphs">${DATE_TEXT}</text>`;
+  if (k.style === 'bar' && !k.stacked) {
+    const tw = timeWidth(t), dw = dateWidth(d), x0 = cx - (tw + 20 + dw) / 2, mid = P.y + P.height / 2;
+    return out + time(x0 + tw / 2, mid + t * 0.36) + date(x0 + tw + 20 + dw / 2, mid + d * 0.36);
+  }
+  const top = P.y + (k.style === 'bar' ? 8 : 12);
+  return out + time(cx, top + t * 0.95) + date(cx, top + t * 1.2 + 4 + d * 0.95);
+};
+
+const screenSvg = (layout, shapes, k) => {
+  const { dev, SW, SH, H } = frame();
+  let body = `<rect width="${SW}" height="${SH}" fill="var(--screen)"/>`;
+  layout.photos.forEach((p, i) => { body += photoSvg(p, shapes[i].hue); });
+  body += clockSvg(k);
+  if (state.ads) body += `<rect x="0" y="${H}" width="${SW}" height="${dev.ad}" fill="var(--ad)"/><text x="${SW / 2}" y="${H + dev.ad / 2 + 8}" text-anchor="middle" font-size="${Math.min(24, dev.ad * 0.4)}" fill="var(--mute)" font-family="system-ui">広告（アダプティブバナー）</text>`;
+  return `<svg viewBox="0 0 ${SW} ${SH}" role="img" aria-label="画面の見本">${body}</svg>`;
+};
+
+const card = (layout, shapes, label, k, note = '') => {
+  const { dev } = frame();
+  const tag = layout.type === 'single' ? '<span class="tag single">1枚表示</span>' : `<span class="tag">${TYPE_NAME[layout.type]}</span>`;
+  return `<div class="card"><div class="dev" style="--bz:${dev.bezel}px">${screenSvg(layout, shapes, k)}</div><div class="meta"><b>${label}</b>${tag}</div><div class="meta"><span>写真が占める広さ ${Math.round(layout.fill * 100)}%</span><span>${note}</span></div></div>`;
+};
+
+const posList = () => (state.style === 'bar' ? BAR_POS : BOX_POS);
+const fixedPos = () => posList().filter(([k]) => k !== 'auto');
+
+// Place a pair (or a single photo) with the clock at the chosen spot, or, in
+// automatic mode, at whichever spot leaves the photos largest.
+const spots = (lock) => (lock ? [lock] : state.pos === 'auto' ? AUTO : [state.pos]);
+// Spots used recently count 15% less, so the clock keeps moving around the
+// screen (burn-in) unless staying put is clearly better.
+const RECENT_PENALTY = 0.85;
+// Spots whose result is within 3% of the best count as a tie (mirror images
+// such as bottom-left and bottom-right always tie). Ties are shared out in
+// turn, so no corner wins just by coming first in the list. In the app 	urn
+// is the number of the 30-minute period.
+const TIE = 0.97;
+const placePair = (ra, rb, W, H, lock, recent = [], turn = 0) => {
+  const found = [];
+  for (const p of spots(lock)) {
+    const k = clockBox(W, H, state.style, p);
+    const l = layoutAround(ra, rb, W, H, k.C);
+    if (!l) continue;
+    found.push({ layout: l, k, p, v: l.score * (recent.includes(p) ? RECENT_PENALTY : 1) });
+  }
+  if (!found.length) return null;
+  const top = Math.max(...found.map((c) => c.v));
+  const ties = found.filter((c) => c.v >= top * TIE);
+  return ties[turn % ties.length];
+};
+const placeSingle = (r, W, H, lock) => {
+  let best = null;
+  for (const p of spots(lock)) {
+    const k = clockBox(W, H, state.style, p);
+    const l = layoutSingle(r, W, H, k.C);
+    if (!best || l.score > best.layout.score) best = { layout: l, k, p };
+  }
+  return best;
+};
+const planFrame = (ratios, W, H, lock, recent, turn = 0) => {
+  let best = null;
+  const last = Math.min(ratios.length - 1, LOOKAHEAD);
+  for (let j = 1; j <= last; j += 1) {
+    const r = placePair(ratios[0], ratios[j], W, H, lock, recent, turn);
+    if (r && (!best || r.layout.score > best.layout.score * 1.1)) best = { ...r, indices: [0, j] };
+  }
+  return best || { ...placeSingle(ratios[0], W, H, lock), indices: [0] };
+};
+const posTag = (p) => (state.pos === 'auto' ? `時計：${POS_NAME[p]}` : '');
+
+const renderPairs = () => {
+  const { dev, W, H } = frame();
+  const out = [];
+  for (let i = 0; i < SHAPES.length; i += 1) {
+    for (let j = i; j < SHAPES.length; j += 1) {
+      const a = SHAPES[i], b = SHAPES[j];
+      const pair = placePair(a.r, b.r, W, H, null, [], out.length);
+      const one = pair || placeSingle(a.r, W, H);
+      out.push(pair ? card(pair.layout, [a, b], `${a.name}＋${b.name}`, pair.k, posTag(pair.p))
+        : card(one.layout, [a], `${a.name}＋${b.name}（組めないため1枚）`, one.k, posTag(one.p)));
+    }
+  }
+  const grid = document.getElementById('pairs');
+  grid.style.setProperty('--card', (state.land ? dev.card : Math.round(dev.card * 0.72)) + 'px');
+  grid.innerHTML = out.join('');
+};
+
+const renderMoves = () => {
+  const { dev, W, H } = frame();
+  const a = SHAPES[0], b = SHAPES[3];
+  const out = fixedPos().map(([key, name], i) => {
+    const k = clockBox(W, H, state.style, key), C = k.C;
+    const l = layoutAround(a.r, b.r, W, H, C) || layoutSingle(a.r, W, H, C);
+    return card(l, l.type === 'single' ? [a] : [a, b], `${i}時間後：${name}`, k);
+  });
+  const el = document.getElementById('moves');
+  el.style.setProperty('--seqw', (state.land ? dev.card + 40 : Math.round(dev.card * 0.8)) + 'px');
+  el.innerHTML = out.join('');
+};
+
+const ALBUM = ['tall', 'wide', 'wide', 'xtall', 'tall', 'sq', 'xwide', 'tall', 'pano', 'wide', 'xtall'].map((k) => SHAPES.find((s) => s.key === k));
+
+const renderSequence = () => {
+  const { dev, W, H } = frame();
+  document.getElementById('queue').innerHTML = ALBUM.map((s, i) => `<span class="chip"><i style="width:${Math.round(18 * Math.min(s.r, 2.2))}px;height:18px;background:hsl(${s.hue} 55% 70%)"></i>${i + 1}. ${s.name}</span>`).join('');
+  let queue = ALBUM.map((s, i) => ({ ...s, n: i + 1 }));
+  let lock = null, recent = [];
+  const frames = [];
+  while (queue.length) {
+    // In automatic mode with the 30-minute rule, the spot is chosen on the
+    // first screen of each 30 minutes (every 3 screens at 10 minutes each)
+    // and kept until the next one.
+    if (state.move !== '30' || frames.length % 3 === 0) lock = null;
+    const plan = planFrame(queue.map((q) => q.r), W, H, lock, recent, Math.floor(frames.length / 3));
+    if (state.pos === 'auto' && state.move === '30') lock = plan.p;
+    if (!recent.includes(plan.p)) recent = [plan.p, ...recent].slice(0, 3);
+    const used = plan.indices.map((ix) => queue[ix]);
+    frames.push(card(plan.layout, used, `${frames.length + 1}枚目の画面：${used.map((u) => `${u.n}. ${u.name}`).join(' ＋ ')}`, plan.k, posTag(plan.p)));
+    queue = queue.filter((_, ix) => !plan.indices.includes(ix));
+  }
+  const seq = document.getElementById('seq');
+  seq.style.setProperty('--seqw', (state.land ? dev.card + 40 : Math.round(dev.card * 0.8)) + 'px');
+  seq.innerHTML = frames.join('');
+};
+
+const CONTROLS = [
+  ['c-device', 'device', () => Object.keys(DEVICES).map((k) => [k, DEVICES[k].name])],
+  ['c-orient', 'land', () => [[true, '横向き'], [false, '縦向き']]],
+  ['c-ads', 'ads', () => [[false, '広告なし（有料版）'], [true, '広告あり']]],
+  ['c-style', 'style', () => [['box', 'ボックス型'], ['bar', 'バー型']]],
+  ['c-size', 'size', () => SIZES.map((s) => [s[0], s[1]])],
+  ['c-pos', 'pos', posList],
+  ['c-move', 'move', () => [['30', '30分ごとに動かす'], ['each', '画面ごとに動かす']]],
+];
+
+const renderControls = () => {
+  for (const [id, key, opts] of CONTROLS) {
+    document.getElementById(id).innerHTML = opts().map(([v, label], i) => `<button type="button" data-i="${i}" aria-pressed="${state[key] === v}">${label}</button>`).join('');
+  }
+};
+
+const render = () => {
+  if (!posList().some(([k]) => k === state.pos)) state.pos = posList()[0][0];
+  uid = 0;
+  renderControls();
+  renderPairs();
+  renderMoves();
+  renderSequence();
+};
+
+for (const [id, key, opts] of CONTROLS) {
+  document.getElementById(id).addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    state[key] = opts()[Number(btn.dataset.i)][0];
+    render();
+  });
+}
+render();
+}
+</script>
+</body></html>
