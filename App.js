@@ -36,6 +36,7 @@ import SlideshowPhoto, { TRANSITION_EFFECTS, DEFAULT_TRANSITION_EFFECT } from '.
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
 import { runAttFlow } from './utils/attManager';
+import { startUpdateChecks } from './utils/updateCheck';
 import {
   initializeMobileAds,
   getMobileAdsInitState,
@@ -683,6 +684,9 @@ export default function App() {
     getInitialLanguage(),
     (value) => ['en', 'ja', 'zh', 'es'].includes(value)
   );
+  // Read by the update prompt, which can open long after start-up.
+  const currentLanguageRef = useRef(currentLanguage);
+  currentLanguageRef.current = currentLanguage;
   const [photos, setPhotos] = useState([]);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -929,6 +933,7 @@ export default function App() {
   useEffect(() => {
     if (showStartupSplash) return;
     let disposed = false;
+    let stopUpdateChecks = () => {};
     (async () => {
       await new Promise((r) => setTimeout(r, 800));
       if (disposed) return;
@@ -953,9 +958,13 @@ export default function App() {
       } catch (e) {
         devWarn('[Interstitial] preload failed', e);
       }
+      if (disposed) return;
+      // After the ATT screens, so the two prompts never overlap.
+      stopUpdateChecks = startUpdateChecks({ getLanguage: () => currentLanguageRef.current });
     })();
     return () => {
       disposed = true;
+      stopUpdateChecks();
     };
   }, [showStartupSplash]);
 

@@ -3,8 +3,9 @@ import { registerRootComponent } from 'expo';
 
 import App from './App.js';
 import AttPromptHost from './components/AttPromptHost';
+import UpdatePromptHost from './components/UpdatePromptHost';
 
-// The ATT explanation screens live next to App (not inside it) so they can
+// The ATT explanation screens and the update prompt live next to App (not inside it) so they can
 // appear whichever screen App is currently rendering.
 function Root() {
   return (

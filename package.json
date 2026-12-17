@@ -10,6 +10,7 @@
     "test:ad-retry": "node --test scripts/ad-retry.test.cjs",
     "test:datetime-bar": "node --test scripts/datetime-bar.test.cjs",
     "test:seven-segment": "node --test scripts/seven-segment.test.cjs",
+    "test:update-check": "node --test scripts/update-check.test.cjs",
     "postinstall": "node scripts/postinstall-patches.js && node scripts/fix-exec-perms.js"
   },
   "dependencies": {

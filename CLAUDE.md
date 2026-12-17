@@ -16,6 +16,7 @@
 - `App.js` … 画面と設定のほぼすべて（スライドショー、時計・日付表示、設定、ヘルプ）
 - `components/SlideshowPhoto.js` … 写真の切り替え効果（なし／フェード／スライド／ズーム）。次の写真の読み込みを待ち、前の写真を残して空白のちらつきを防ぐ。
 - `components/AttPromptHost.js` … ATT（トラッキング許可）の説明画面と、拒否時に設定へ案内する画面（4言語）
+- `components/UpdatePromptHost.js` と `utils/updateCheck.js` … アップデート案内（次の版で追加予定）。起動時（ATT の画面の後）と24時間ごとに iTunes Lookup API で App Store の版を調べ、新しければ閉じられる案内を出す（「App Store を開く」「あとで」＝3日後にまた出す、「このバージョンはスキップ」）。60秒で自動的に閉じる。強制はしない。入れた版より前の版（1.0.11 など）には届かない。
 - `components/ads/` … `AdBanner.js`（バナー）、`InterstitialManager.js`（インタースティシャル、未有効）
 - `config/adsConfig.js` … 広告ユニット ID、本番/テスト切替
 - `utils/` … `adRetryPolicy`（No Fill 時の再試行）、`attManager`（ATT の状態）、`devTestAds`（開発者用テスト広告スイッチ）、`useClockMovement`（焼き付き防止の位置移動）、`usePersistedState`（AsyncStorage 保存）など
@@ -28,6 +29,7 @@
 ```powershell
 npm run test:ad-retry
 npm run test:datetime-bar
+npm run test:update-check
 npx expo start
 npx expo install <package>   # npm install ではなくこちらで追加する
 ```
