@@ -24,6 +24,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getLocales } from 'expo-localization';
 import { AdBanner, InterstitialManager } from './components/ads';
+import { setInterstitialScreenGuard } from './components/ads/InterstitialManager';
 import { SevenSegmentText, SevenSegmentDate } from './components/SevenSegmentDisplay';
 import {
   formatSegmentDate,
@@ -830,6 +831,42 @@ export default function App() {
   const slideshowStartTimeout = useRef(null);
   const closeButtonTimer = useRef(null);
 
+  // Interstitial guard: the full-screen ad must NEVER appear during a slideshow.
+  // slideshowActiveRef flips synchronously in startSlideshow / stopSlideshow,
+  // so it is right even before React re-renders. The guard is asked by
+  // InterstitialManager immediately before show().
+  const slideshowActiveRef = useRef(false);
+  const interstitialTimerRef = useRef(null);
+  const screenStateRef = useRef({ showSlideshow: false, showSettings: false, showHelp: false });
+  screenStateRef.current = { showSlideshow, showSettings, showHelp };
+  useEffect(() => setInterstitialScreenGuard(() => {
+    const s = screenStateRef.current;
+    return !slideshowActiveRef.current
+      && !slideshowStartTimeout.current
+      && !slideshowTimer.current
+      && !s.showSlideshow
+      && !s.showSettings
+      && !s.showHelp;
+  }), []);
+  const cancelPendingInterstitial = () => {
+    if (interstitialTimerRef.current) {
+      clearTimeout(interstitialTimerRef.current);
+      interstitialTimerRef.current = null;
+    }
+  };
+  // Called only from the user's own taps (closing Settings / Help, stopping the
+  // slideshow). Waits for the closing screen to go away first.
+  const scheduleInterstitial = (reason) => {
+    cancelPendingInterstitial();
+    interstitialTimerRef.current = setTimeout(() => {
+      interstitialTimerRef.current = null;
+      InterstitialManager.showIfReady({ reason }).catch((e) => {
+        devWarn(`[Interstitial] ${reason} show failed`, e);
+      });
+    }, 350);
+  };
+  useEffect(() => cancelPendingInterstitial, []);
+
   // 時計・日付のフォーマット関数
   const formatTime = () => formatClockTime(now, { showSeconds });
 
@@ -1172,6 +1209,8 @@ export default function App() {
 
   // スライドショーの開始
   const startSlideshow = async () => {
+    // No interstitial may appear once the user has asked for a slideshow.
+    cancelPendingInterstitial();
     try {
       if (selectedPhotos.length === 0) {
         Alert.alert(t('alert.selectPhotos.title'), t('alert.selectPhotos.message'));
@@ -1200,6 +1239,7 @@ export default function App() {
       // スライドショー状態を設定
       setCurrentSlideIndex(0);
       setSlideshowAdMountToken((p) => p + 1);
+      slideshowActiveRef.current = true;
       setShowSlideshow(true);
       setShowCloseButton(true);
       
@@ -1231,6 +1271,7 @@ export default function App() {
       Alert.alert('エラー', 'スライドショーの開始に失敗しました。もう一度お試しください。');
       
       // エラー時のクリーンアップ
+      slideshowActiveRef.current = false;
       setShowSlideshow(false);
       setGalleryAdMountToken((p) => p + 1);
       if (slideshowTimer.current) {
@@ -1247,6 +1288,7 @@ export default function App() {
   // スライドショーの停止
   const stopSlideshow = async () => {
     try {
+      slideshowActiveRef.current = false;
       setShowSlideshow(false);
       setGalleryAdMountToken((p) => p + 1);
       
@@ -1271,11 +1313,7 @@ export default function App() {
       // 終了ボタンの表示状態をリセット
       setShowCloseButton(true);
 
-      setTimeout(() => {
-        InterstitialManager.showIfReady({ reason: 'slideshow-close' }).catch((e) => {
-          devWarn('[Interstitial] slideshow-close show failed', e);
-        });
-      }, 350);
+      scheduleInterstitial('slideshow-close');
     } catch (error) {
       if (DEV) {
         console.error('Error stopping slideshow:', error);
@@ -1283,6 +1321,7 @@ export default function App() {
         console.error('Error stopping slideshow');
       }
       // エラーが発生してもスライドショーは確実に停止
+      slideshowActiveRef.current = false;
       setShowSlideshow(false);
       setGalleryAdMountToken((p) => p + 1);
       if (slideshowTimer.current) {
@@ -1479,11 +1518,7 @@ export default function App() {
             <TouchableOpacity style={styles.closeButtonPill} onPress={() => {
               setShowSettings(false);
               setGalleryAdMountToken((p) => p + 1);
-              setTimeout(() => {
-                InterstitialManager.showIfReady({ reason: 'settings-close' }).catch((e) => {
-                  devWarn('[Interstitial] settings-close show failed', e);
-                });
-              }, 350);
+              scheduleInterstitial('settings-close');
             }}>
               <Text style={styles.closeButton}>{t('app.close')}</Text>
             </TouchableOpacity>
@@ -1932,11 +1967,7 @@ export default function App() {
                 <TouchableOpacity style={styles.closeButtonPill} onPress={() => {
                   setShowHelp(false);
                   setGalleryAdMountToken((p) => p + 1);
-                  setTimeout(() => {
-                    InterstitialManager.showIfReady({ reason: 'help-close' }).catch((e) => {
-                      devWarn('[Interstitial] help-close show failed', e);
-                    });
-                  }, 350);
+                  scheduleInterstitial('help-close');
                 }}>
                   <Text style={styles.closeButton}>{t('app.close')}</Text>
                 </TouchableOpacity>

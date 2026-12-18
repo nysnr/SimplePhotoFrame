@@ -17,7 +17,7 @@
 - `components/SlideshowPhoto.js` … 写真の切り替え効果（なし／フェード／スライド／ズーム）。次の写真の読み込みを待ち、前の写真を残して空白のちらつきを防ぐ。
 - `components/AttPromptHost.js` … ATT（トラッキング許可）の説明画面と、拒否時に設定へ案内する画面（4言語）
 - `components/UpdatePromptHost.js` と `utils/updateCheck.js` … アップデート案内（次の版で追加予定）。起動時（ATT の画面の後）と24時間ごとに iTunes Lookup API で App Store の版を調べ、新しければ閉じられる案内を出す（「App Store を開く」「あとで」＝3日後にまた出す、「このバージョンはスキップ」）。60秒で自動的に閉じる。強制はしない。入れた版より前の版（1.0.11 など）には届かない。
-- `components/ads/` … `AdBanner.js`（バナー）、`InterstitialManager.js`（インタースティシャル、未有効）
+- `components/ads/` … `AdBanner.js`（バナー）、`InterstitialManager.js`（インタースティシャル、次の版で有効化。下の「インタースティシャル」参照）
 - `config/adsConfig.js` … 広告ユニット ID、本番/テスト切替
 - `utils/` … `adRetryPolicy`（No Fill 時の再試行）、`attManager`（ATT の状態）、`devTestAds`（開発者用テスト広告スイッチ）、`useClockMovement`（焼き付き防止の位置移動）、`usePersistedState`（AsyncStorage 保存）など
 - `site/` … LP（Vercel、多言語: ルート=英語 / en / ja / es / zh-Hans、全言語で同じデザイン）
@@ -30,6 +30,7 @@
 npm run test:ad-retry
 npm run test:datetime-bar
 npm run test:update-check
+npm run test:interstitial
 npx expo start
 npx expo install <package>   # npm install ではなくこちらで追加する
 ```
@@ -77,7 +78,12 @@ npx expo install <package>   # npm install ではなくこちらで追加する
 - App Store Connect（12/8〜12/12）: 新規ダウンロードは1日あたり約3件。中国の割合が増えている（12/8 以降は 15件中8件）。流入はほぼ検索から。
 - EU のデジタルサービス法（DSA）: トレーダーステータスが未申告のため、EU 27か国では現在「販売不可」。住所を公開したくないので、当面は EU を配信から外し「トレーダーではない」と申告する方針（Simple-StopWatch の審査提出時にあわせて行う）。法人化できたらトレーダーとして申告し直す。
 - App Store Connect の「有料アプリ契約」は未締結（IAP を始めるなら必要）。年齢区分の新しい質問は 2027-01-15 までに回答が必要。
-- インタースティシャル（「Interstitial iOS Mediation」）はアプリ側で未有効。バナーの後に取り組む。
+- インタースティシャル（画面全体の広告）: 次の版で有効化（PR、ブランチ feat/interstitial）。1.0.9 で本番に出したが、1.0.10 で「作り直しが必要」として止めていた（失敗の詳しい原因は記録なし）。
+  - **絶対のルール: スライドショー中には出さない**（ユーザーの要望）。出すのは、ユーザーが設定・ヘルプを閉じたとき、スライドショーを止めたときだけ。タイマーでは出さない。
+  - 守り: 読み込みを待たない（読み込み済みのときだけ出す）。表示の直前に App.js の画面ガード（スライドショー中・開始中でない、設定・ヘルプが閉じている）、アプリが前面、ATT・アップデート案内が出ていないことを確かめる。スライドショーを始めると、予約中の表示を取り消す。
+  - 回数: 5分以上あけ、1日3回まで。最初の起動（この機能が入った版に更新した直後も含む）では出さない。回数は端末に保存（`utils/interstitialPolicy.js`）。
+  - 開発者用テスト広告スイッチがオンの端末では Google のデモ広告。オン・オフは app.json の `extra.enableInterstitial`（TestFlight プロファイルは環境変数で true、テスト広告）。
+  - AdMob の「Interstitial iOS Mediation」（広告ユニット「設定画面閉じ時 インタースティシャル」）の入札は AdMob Network と Unity だけ。Liftoff は入っていない（2026-12-18 確認）。足すには Liftoff 側でインタースティシャルのプレースメントを作り、AdMob で広告ソースを追加する。
 - 収益化の今後: 買い切りの IAP（既存機能は制限せず、プレミアム機能を追加する形）を検討中。
   - **課金版に入れること（2026-12-18 ユーザー決定）: 広告が出せないときの「自前のお知らせ」。** Claude は、課金（IAP・RevenueCat・有料アプリ契約など）の設計や実装の話が始まったら、言われなくてもこの件を持ち出す。
     - 中身: オフラインのときや広告が読み込めないときに、バナーの枠に「アプリの応援のお願い」などを表示し、課金ページへ誘導する。
