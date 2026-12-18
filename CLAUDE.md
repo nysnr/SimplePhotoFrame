@@ -16,6 +16,7 @@
 - `App.js` … 画面と設定のほぼすべて（スライドショー、時計・日付表示、設定、ヘルプ）
 - `components/SlideshowPhoto.js` … 写真の切り替え効果（なし／フェード／スライド／ズーム）。次の写真の読み込みを待ち、前の写真を残して空白のちらつきを防ぐ。
 - `components/AttPromptHost.js` … ATT（トラッキング許可）の説明画面と、拒否時に設定へ案内する画面（4言語）
+- `components/UpdatePromptHost.js` と `utils/updateCheck.js` … アップデート案内（次の版で追加予定）。起動時（ATT の画面の後）と24時間ごとに iTunes Lookup API で App Store の版を調べ、新しければ閉じられる案内を出す（「App Store を開く」「あとで」＝3日後にまた出す、「このバージョンはスキップ」）。60秒で自動的に閉じる。強制はしない。入れた版より前の版（1.0.11 など）には届かない。
 - `components/ads/` … `AdBanner.js`（バナー）、`InterstitialManager.js`（インタースティシャル、未有効）
 - `config/adsConfig.js` … 広告ユニット ID、本番/テスト切替
 - `utils/` … `adRetryPolicy`（No Fill 時の再試行）、`attManager`（ATT の状態）、`devTestAds`（開発者用テスト広告スイッチ）、`useClockMovement`（焼き付き防止の位置移動）、`usePersistedState`（AsyncStorage 保存）など
@@ -28,6 +29,7 @@
 ```powershell
 npm run test:ad-retry
 npm run test:datetime-bar
+npm run test:update-check
 npx expo start
 npx expo install <package>   # npm install ではなくこちらで追加する
 ```
@@ -52,6 +54,7 @@ npx expo install <package>   # npm install ではなくこちらで追加する
 
 - 1.0.14（ビルド53）を 2026-12-15 に審査へ提出（手動リリース。承認後に自分で公開する）。TestFlight で「Ads SDK: done」、Mobile Ads・Unity・Vungle の3つが Ready を確認済み。新機能の文章は `release-notes/1.0.14.md`。
 - 1.0.14 の修正: 広告 SDK の初期化が一度も動いていなかった不具合を修正。`mod.default?.mobileAds` を探していたが、react-native-google-mobile-ads 16.x の書き出しは `default` と `MobileAds` だけなので、`initialize()` も `setRequestConfiguration()` も呼ばれていなかった（Ad Inspector の Adapters が「No Adapters Found」になる原因）。初期化は `utils/mobileAdsInit.js` に移し、バナーは初期化の完了を待ってから読み込む。ヘルプの「バージョン」を7回タップすると、開発者用の欄（初期化結果、アダプタごとの状態、Ad Inspector を開くボタン）が出る。
+  - 次の版で修正（PR #8）: 1.0.14 では広告の初期化が ATT の画面の流れの後に始まるため、説明画面や設定への案内画面で誰もボタンを押さないと、その起動中はバナーが1件もリクエストしない。次の版では ATT の画面を最大15秒（`ATT_WAIT_FOR_ADS_MS`）だけ待って初期化を始める。2026-12-18 の AdMob では 1.0.14 もリクエスト 11件・マッチ率 100% で、全面的には止まっていない。
   - 既知の不具合（次の版で直す）: 開発者用の欄の「Open Ad Inspector」は、ヘルプ画面（Modal）の裏に出ようとして表示されない。2回目は「already open」（エラー17）。当面はアプリを完全に終了し、最初の画面で AdMob 管理画面のジェスチャーで開く。
 - 年齢区分の新しい質問（位置情報の共有など、期限 2027-01-15）は、1.0.14 の公開後に回答する（答えは「いいえ」、ほかは今のまま）。
 - 1.0.14 の新機能: 時計・日付の「数字のスタイル」に「7セグメント」を追加（`components/SevenSegmentDisplay.js`、`utils/sevenSegment.js`）。ボックス型・バー型のどちらでも使える。7セグメントのときは、日付を端末の言語にかかわらず英語表記（`12-16-2026 WED` の形、曜日は3文字で、14セグメント表示）にする。桁はすべて同じ幅で、秒や日付が変わっても表示の幅は変わらない。
@@ -76,6 +79,10 @@ npx expo install <package>   # npm install ではなくこちらで追加する
 - App Store Connect の「有料アプリ契約」は未締結（IAP を始めるなら必要）。年齢区分の新しい質問は 2027-01-15 までに回答が必要。
 - インタースティシャル（「Interstitial iOS Mediation」）はアプリ側で未有効。バナーの後に取り組む。
 - 収益化の今後: 買い切りの IAP（既存機能は制限せず、プレミアム機能を追加する形）を検討中。
+  - **課金版に入れること（2026-12-18 ユーザー決定）: 広告が出せないときの「自前のお知らせ」。** Claude は、課金（IAP・RevenueCat・有料アプリ契約など）の設計や実装の話が始まったら、言われなくてもこの件を持ち出す。
+    - 中身: オフラインのときや広告が読み込めないときに、バナーの枠に「アプリの応援のお願い」などを表示し、課金ページへ誘導する。
+    - 理由: 2026-12-18 の分析で、1.0.9 の端末は ASC のセッションが30日で37回（全版で最多）あるのに、AdMob のリクエストは0件だった（全期間では 14,310件あった）。オフラインか広告ブロックの状態で使われている可能性が高い。こういう端末には広告もアップデート案内も届かない。買い切りの課金なら、購入時に一度つながればよい。
+    - 課金が始まる前に入れても誘導先がなく効果が薄いので、課金とセットで出す。
 
 ## 作業ルール
 

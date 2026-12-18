@@ -49,6 +49,22 @@ const loadMobileAds = async () => {
   return resolveMobileAds(mod);
 };
 
+// How long start-up waits for the ATT screens before initialising ads anyway.
+// The ATT explanation / settings reminder stay open until someone taps a button,
+// and a photo frame is often left alone: without this limit, banners (which wait
+// for initialize()) would never load for that whole run of the app.
+export const ATT_WAIT_FOR_ADS_MS = 15_000;
+
+// Resolves with true when `promise` settles within `ms`, false on timeout.
+// Never rejects.
+export const waitAtMost = (promise, ms) => new Promise((resolve) => {
+  const timer = setTimeout(() => resolve(false), ms);
+  Promise.resolve(promise).then(
+    () => { clearTimeout(timer); resolve(true); },
+    () => { clearTimeout(timer); resolve(true); },
+  );
+});
+
 export const getMobileAdsInitState = () => state;
 
 export const subscribeMobileAdsInit = (fn) => {

@@ -36,8 +36,11 @@ import SlideshowPhoto, { TRANSITION_EFFECTS, DEFAULT_TRANSITION_EFFECT } from '.
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
 import { runAttFlow } from './utils/attManager';
+import { startUpdateChecks } from './utils/updateCheck';
 import {
   initializeMobileAds,
+  waitAtMost,
+  ATT_WAIT_FOR_ADS_MS,
   getMobileAdsInitState,
   subscribeMobileAdsInit,
   openAdInspector,
@@ -683,6 +686,9 @@ export default function App() {
     getInitialLanguage(),
     (value) => ['en', 'ja', 'zh', 'es'].includes(value)
   );
+  // Read by the update prompt, which can open long after start-up.
+  const currentLanguageRef = useRef(currentLanguage);
+  currentLanguageRef.current = currentLanguage;
   const [photos, setPhotos] = useState([]);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -929,17 +935,20 @@ export default function App() {
   useEffect(() => {
     if (showStartupSplash) return;
     let disposed = false;
+    let stopUpdateChecks = () => {};
     (async () => {
       await new Promise((r) => setTimeout(r, 800));
       if (disposed) return;
       // Ads disabled: skip ATT prompt and AdMob SDK initialization entirely so
       // the app sends no requests to Google at all.
       if (ENABLE_ADS) {
-        try {
-          await runAttFlow({ language: currentLanguage });
-        } catch (e) {
+        const attFlow = runAttFlow({ language: currentLanguage }).catch((e) => {
           devWarn('[ATT] flow failed', e);
-        }
+        });
+        // Normally the ATT answer comes first, so the first ad request can use
+        // it. But the ATT screens wait for a tap, and nobody may be there:
+        // initialise ads after ATT_WAIT_FOR_ADS_MS at the latest.
+        await waitAtMost(attFlow, ATT_WAIT_FOR_ADS_MS);
         if (disposed) return;
         try {
           await initializeMobileAds();
@@ -947,15 +956,22 @@ export default function App() {
           devWarn('[Ads] initialize failed', e);
         }
         if (disposed) return;
+        // The update prompt below must not open on top of the ATT screens.
+        await attFlow;
+        if (disposed) return;
       }
       try {
         await InterstitialManager.preload();
       } catch (e) {
         devWarn('[Interstitial] preload failed', e);
       }
+      if (disposed) return;
+      // After the ATT screens, so the two prompts never overlap.
+      stopUpdateChecks = startUpdateChecks({ getLanguage: () => currentLanguageRef.current });
     })();
     return () => {
       disposed = true;
+      stopUpdateChecks();
     };
   }, [showStartupSplash]);
 
