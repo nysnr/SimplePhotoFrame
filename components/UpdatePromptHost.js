@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { setOverlayOpen } from '../utils/overlayState';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { setUpdatePromptPresenter } from '../utils/updateCheck';
 
@@ -64,6 +65,12 @@ export default function UpdatePromptHost() {
       }
     };
   }, []);
+
+  // Tells InterstitialManager not to open a full-screen ad on top of this.
+  useEffect(() => {
+    setOverlayOpen('update', !!request);
+    return () => setOverlayOpen('update', false);
+  }, [request]);
 
   const finish = (choice) => {
     const resolve = resolverRef.current;

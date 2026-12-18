@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { setOverlayOpen } from '../utils/overlayState';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { setAttPromptPresenter } from '../utils/attManager';
 
@@ -86,6 +87,12 @@ export default function AttPromptHost() {
       }
     };
   }, []);
+
+  // Tells InterstitialManager not to open a full-screen ad on top of this.
+  useEffect(() => {
+    setOverlayOpen('att', !!request);
+    return () => setOverlayOpen('att', false);
+  }, [request]);
 
   const finish = (choice) => {
     const resolve = resolverRef.current;

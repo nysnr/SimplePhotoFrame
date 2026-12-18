@@ -54,6 +54,7 @@
         "projectId": "f21dcf70-be65-4d7a-b2e8-f3c73e29e65c"
       },
       "enableAdsMode": "true",
+      "enableInterstitial": "true",
       "adTestDeviceIds": [
         "DF9A9D91-C887-4578-8869-A877DBD45953",
         "A7CBB30C-3540-4AA2-A1F9-FFD531E1C6F0"

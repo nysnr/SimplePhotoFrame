@@ -19,7 +19,7 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_ENABLE_ADS": "test",
-        "EXPO_PUBLIC_ENABLE_INTERSTITIAL": "false"
+        "EXPO_PUBLIC_ENABLE_INTERSTITIAL": "true"
       }
     },
     "simulator": {

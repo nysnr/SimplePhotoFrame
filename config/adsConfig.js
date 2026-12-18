@@ -40,13 +40,15 @@ const ENABLE_ADS_NORM = String(ENABLE_ADS_RAW).toLowerCase();
 export const TEST_ADS = ENABLE_ADS_NORM === 'test' || ENABLE_ADS_NORM === 'dev-only';
 export const ENABLE_ADS = ENABLE_ADS_NORM === 'true' || TEST_ADS;
 
-// Interstitial is STOPPED for now. The screen-transition interstitial still
-// needs rework, so it must not fire in this build. All interstitial code
-// (InterstitialManager, the close-handler call sites) stays in place.
-// Fail-closed: any value other than 'true' disables it.
-// Re-enable later with EXPO_PUBLIC_ENABLE_INTERSTITIAL=true.
+// Interstitial on/off. Fail-closed: any value other than 'true' disables it.
+// EXPO_PUBLIC_ENABLE_INTERSTITIAL wins; otherwise app.json extra.enableInterstitial
+// (EAS cloud builds do not get the gitignored .env, so the tracked default
+// lives in app.json, like enableAdsMode).
+// Even when enabled, InterstitialManager only shows an ad right after the user
+// closes Settings / Help or stops the slideshow, never during a slideshow
+// (see utils/interstitialPolicy.js).
 export const INTERSTITIAL_ENABLED =
-  String(env.EXPO_PUBLIC_ENABLE_INTERSTITIAL ?? 'false').toLowerCase() === 'true';
+  String(env.EXPO_PUBLIC_ENABLE_INTERSTITIAL ?? extra.enableInterstitial ?? 'false').toLowerCase() === 'true';
 
 // Devices that must always receive TEST ads, even when the app requests
 // production ad units. This is what keeps the developer's own iPads/iPhones
@@ -85,6 +87,10 @@ export const getBannerAdUnitId = (platform = Platform.OS) => {
 // Used by the per-device developer test-ads switch (utils/devTestAds.js).
 export const getTestBannerAdUnitId = (platform = Platform.OS) =>
   (platform === 'android' ? TEST_BANNER_ID_ANDROID : TEST_BANNER_ID_IOS);
+
+// Google demo interstitial unit, for the developer test-ads switch.
+export const getTestInterstitialAdUnitId = (platform = Platform.OS) =>
+  (platform === 'android' ? TEST_INTERSTITIAL_ID_ANDROID : TEST_INTERSTITIAL_ID_IOS);
 
 export const getInterstitialAdUnitId = (platform = Platform.OS) => {
   // Interstitial disabled: returning null makes InterstitialManager.isEnabled()

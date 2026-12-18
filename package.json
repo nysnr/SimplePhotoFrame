@@ -11,7 +11,8 @@
     "test:datetime-bar": "node --test scripts/datetime-bar.test.cjs",
     "test:seven-segment": "node --test scripts/seven-segment.test.cjs",
     "test:update-check": "node --test scripts/update-check.test.cjs",
-    "postinstall": "node scripts/postinstall-patches.js && node scripts/fix-exec-perms.js"
+    "postinstall": "node scripts/postinstall-patches.js && node scripts/fix-exec-perms.js",
+    "test:interstitial": "node --test scripts/interstitial.test.cjs"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
