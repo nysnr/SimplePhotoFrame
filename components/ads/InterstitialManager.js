@@ -28,6 +28,7 @@ import { isAnyOverlayOpen } from '../../utils/overlayState';
 import { waitForMobileAdsInit } from '../../utils/mobileAdsInit';
 import { loadDevTestAds, subscribeDevTestAds } from '../../utils/devTestAds';
 import { getAttStatus, subscribeAttStatus } from '../../utils/attManager';
+import { isPremium, isPremiumLoaded } from '../../utils/premium';
 
 const STATE_KEY = 'simplephotoframe.interstitial.v1';
 // A loaded interstitial expires after an hour; reload before that.
@@ -192,6 +193,8 @@ const screenIsSafe = () => {
 export class InterstitialManager {
   static isEnabled() {
     if (!ENABLE_ADS) return false;
+    // Paid version: no ads. Before the stored state is read, also no ads.
+    if (!isPremiumLoaded() || isPremium()) return false;
     return !!getInterstitialAdUnitId();
   }
 

@@ -34,6 +34,8 @@ import {
   fitSegmentDateHeight,
 } from './utils/sevenSegment';
 import SlideshowPhoto, { TRANSITION_EFFECTS, DEFAULT_TRANSITION_EFFECT } from './components/SlideshowPhoto';
+import CollageSlideshow from './components/CollageSlideshow';
+import { isPremium, isDevPremium, loadPremium, setDevPremium, subscribePremium } from './utils/premium';
 import { ENABLE_ADS } from './config/adsConfig';
 import Constants from 'expo-constants';
 import { runAttFlow } from './utils/attManager';
@@ -144,6 +146,10 @@ const translations = {
     'settings.clockDisplayStyle': 'Display style',
     'label.styleBox': 'Box',
     'label.styleBar': 'Bar',
+    'settings.slideshowLayout': 'Slideshow layout',
+    'label.layoutSingle': 'One photo',
+    'label.layoutCollage': 'Collage',
+    'settings.slideshowLayoutHint': 'Two photos and the clock on one screen. The 3-second interval is not available.',
     'settings.clockDigitStyle': 'Number style',
     'label.digitStandard': 'Standard',
     'label.digitSegment': '7-segment',
@@ -264,6 +270,10 @@ const translations = {
     'settings.clockDisplayStyle': '表示スタイル',
     'label.styleBox': 'ボックス',
     'label.styleBar': 'バー',
+    'settings.slideshowLayout': 'スライドショーの表示',
+    'label.layoutSingle': '1枚',
+    'label.layoutCollage': 'コラージュ',
+    'settings.slideshowLayoutHint': '写真2枚と時計を1つの画面に並べます。3秒の間隔は選べません。',
     'settings.clockDigitStyle': '数字のスタイル',
     'label.digitStandard': '標準',
     'label.digitSegment': '7セグメント',
@@ -384,6 +394,10 @@ const translations = {
     'settings.clockDisplayStyle': '显示样式',
     'label.styleBox': '方框',
     'label.styleBar': '条形',
+    'settings.slideshowLayout': '幻灯片布局',
+    'label.layoutSingle': '单张',
+    'label.layoutCollage': '拼贴',
+    'settings.slideshowLayoutHint': '在一个画面中并排显示两张照片和时钟。无法选择 3 秒间隔。',
     'settings.clockDigitStyle': '数字样式',
     'label.digitStandard': '标准',
     'label.digitSegment': '七段数码',
@@ -504,6 +518,10 @@ const translations = {
     'settings.clockDisplayStyle': 'Estilo de visualización',
     'label.styleBox': 'Caja',
     'label.styleBar': 'Barra',
+    'settings.slideshowLayout': 'Diseño de la presentación',
+    'label.layoutSingle': 'Una foto',
+    'label.layoutCollage': 'Collage',
+    'settings.slideshowLayoutHint': 'Dos fotos y el reloj en una sola pantalla. El intervalo de 3 segundos no está disponible.',
     'settings.clockDigitStyle': 'Estilo de números',
     'label.digitStandard': 'Estándar',
     'label.digitSegment': '7 segmentos',
@@ -719,6 +737,27 @@ export default function App() {
       unsubscribe();
     };
   }, []);
+  // Paid version (collage + no ads). Until RevenueCat is wired up, only the
+  // developer switch below unlocks it. See utils/premium.js.
+  const [premiumOn, setPremiumOn] = useState(() => isPremium());
+  const [devPremiumOn, setDevPremiumOn] = useState(() => isDevPremium());
+  useEffect(() => {
+    let alive = true;
+    loadPremium().then((on) => {
+      if (!alive) return;
+      setPremiumOn(!!on);
+      setDevPremiumOn(isDevPremium());
+    });
+    const unsubscribe = subscribePremium((on) => {
+      if (!alive) return;
+      setPremiumOn(!!on);
+      setDevPremiumOn(isDevPremium());
+    });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
   const handleOpenAdInspector = () => {
     setAdInspectorError(null);
     openAdInspector().catch((e) => {
@@ -744,6 +783,8 @@ export default function App() {
   const [slideshowAdMountToken, setSlideshowAdMountToken] = useState(0);
   const [galleryAdMountToken, setGalleryAdMountToken] = useState(() => Date.now());
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  // Collage: +1 for the next screen, -1 for the previous one.
+  const [collageStep, setCollageStep] = useState(0);
   const [matteColor, setMatteColor, , resetMatteColor] = usePersistedState(
     'simplephotoframe.matteColor',
     'dark',
@@ -753,6 +794,12 @@ export default function App() {
     'simplephotoframe.slideshowInterval',
     1800000,
     (value) => [3000, 180000, 1800000, 10800000].includes(value)
+  );
+  // Slideshow layout: one photo ('single') or the paid collage ('collage').
+  const [slideshowLayout, setSlideshowLayout, , resetSlideshowLayout] = usePersistedState(
+    'simplephotoframe.slideshowLayout',
+    'single',
+    (value) => value === 'single' || value === 'collage'
   );
   const [transitionEffect, setTransitionEffect, , resetTransitionEffect] = usePersistedState(
     'simplephotoframe.transitionEffect',
@@ -797,6 +844,13 @@ export default function App() {
     (value) => value === 'standard' || value === 'segment'
   );
   const isSegmentDigits = clockDigitStyle === 'segment';
+  // Collage is on only for the paid version.
+  const isCollage = slideshowLayout === 'collage' && premiumOn;
+  // The collage never uses the 3-second interval (the clock would move every
+  // 3 s): it is greyed out, and a 3 s setting becomes 3 min.
+  useEffect(() => {
+    if (isCollage && slideshowInterval === 3000) setSlideshowInterval(180000);
+  }, [isCollage, slideshowInterval]); // eslint-disable-line react-hooks/exhaustive-deps
   const [clockTextColor, setClockTextColor, , resetClockTextColor] = usePersistedState(
     'simplephotoframe.clockTextColor',
     'auto',
@@ -1254,6 +1308,7 @@ export default function App() {
         slideshowStartTimeout.current = setTimeout(() => {
           slideshowTimer.current = setInterval(() => {
             slideDirectionRef.current = 1;
+            setCollageStep((s) => s + 1);
             setCurrentSlideIndex(prev => {
               const nextIndex = (prev + 1) % validPhotos.length;
               return nextIndex;
@@ -1486,6 +1541,7 @@ export default function App() {
             resetMatteColor();
             resetSlideshowInterval();
             resetTransitionEffect();
+            resetSlideshowLayout();
             resetShowClock();
             resetShowDate();
             resetDateFormat();
@@ -1589,6 +1645,36 @@ export default function App() {
               </View>
             </View>
             
+            {/* スライドショーの表示（1枚 / コラージュ）: 有料版のみ。購入画面ができるまでは、
+                有料でない人には出さない */}
+            {premiumOn && (
+              <View style={styles.settingSection}>
+                <Text style={styles.settingLabel}>{t('settings.slideshowLayout')}</Text>
+                <View style={styles.languageButtons}>
+                  {['single', 'collage'].map((layout) => (
+                    <TouchableOpacity
+                      key={layout}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: slideshowLayout === layout }}
+                      style={[
+                        styles.languageButton,
+                        slideshowLayout === layout && styles.activeLanguageButton
+                      ]}
+                      onPress={() => setSlideshowLayout(layout)}
+                    >
+                      <Text style={[
+                        styles.languageButtonText,
+                        slideshowLayout === layout && styles.activeLanguageButtonText
+                      ]}>
+                        {layout === 'single' ? t('label.layoutSingle') : t('label.layoutCollage')}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+                <Text style={styles.clockMovementHint}>{t('settings.slideshowLayoutHint')}</Text>
+              </View>
+            )}
+
             {/* スライドショー間隔設定 */}
             <View style={styles.settingSection}>
               <Text style={styles.settingLabel}>{t('settings.slideshowInterval')}</Text>
@@ -1596,9 +1682,13 @@ export default function App() {
                 {[3000, 180000, 1800000, 10800000].map(interval => (
                   <TouchableOpacity
                     key={interval}
+                    // Collage: 3 s is greyed out (the clock would move every 3 s).
+                    disabled={isCollage && interval === 3000}
+                    accessibilityState={{ disabled: isCollage && interval === 3000, selected: slideshowInterval === interval }}
                     style={[
                       styles.intervalButton,
-                      slideshowInterval === interval && styles.activeIntervalButton
+                      slideshowInterval === interval && styles.activeIntervalButton,
+                      isCollage && interval === 3000 && { opacity: 0.35 },
                     ]}
                     onPress={() => {
                       setSlideshowInterval(interval);
@@ -2041,6 +2131,18 @@ export default function App() {
                         <Text style={styles.languageButtonText}>Open Ad Inspector</Text>
                       </TouchableOpacity>
                     </View>
+                    {/* Paid version without purchasing (collage + no ads), until
+                        RevenueCat is wired up. This device only. */}
+                    <View style={[styles.languageButtons, { marginTop: 8 }]}>
+                      <TouchableOpacity
+                        style={[styles.languageButton, devPremiumOn && styles.activeLanguageButton]}
+                        onPress={() => { setDevPremium(!devPremiumOn); }}
+                      >
+                        <Text style={[styles.languageButtonText, devPremiumOn && styles.activeLanguageButtonText]}>
+                          Premium (dev): {devPremiumOn ? 'ON' : 'OFF'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                     {adInspectorError ? (
                       <Text style={styles.aboutMeta}>Ad Inspector: {adInspectorError}</Text>
                     ) : null}
@@ -2101,6 +2203,7 @@ export default function App() {
   const nextSlide = () => {
     if (selectedPhotos.length > 1) {
       slideDirectionRef.current = 1;
+      setCollageStep((s) => s + 1);
       setCurrentSlideIndex(prev => {
         const nextIndex = (prev + 1) % selectedPhotos.length;
         // 手動切り替え時の回転解除はiOSではスキップ
@@ -2114,6 +2217,7 @@ export default function App() {
   const prevSlide = () => {
     if (selectedPhotos.length > 1) {
       slideDirectionRef.current = -1;
+      setCollageStep((s) => s - 1);
       setCurrentSlideIndex(prev => {
         const prevIndex = prev === 0 ? selectedPhotos.length - 1 : prev - 1;
         return prevIndex;
@@ -2257,7 +2361,46 @@ export default function App() {
         {barNodes}
       </View>
     );
-    
+
+    // Collage clock plate: the size the user set (no shrinking to the clock
+    // area), measured by CollageSlideshow and placed where photos are not.
+    const collageTextWidth = Math.max(80, screenWidth - 32 * 2 - 36);
+    const collageBoxPlate = (
+      <View style={[styles.clockOverlay, styles.collageClockPlate]}>
+        {showClock && isSegmentDigits && (
+          <SevenSegmentText
+            text={formatTime()}
+            color={boxTextColor}
+            shadow
+            height={fitSegmentHeight(formatTime(), styles.clockText.fontSize * SEGMENT_TIME_RATIO, collageTextWidth)}
+          />
+        )}
+        {showDate && isSegmentDigits && (
+          <View style={{ marginTop: styles.dateText.fontSize * 0.3 }}>
+            <SevenSegmentDate
+              parts={segmentDateParts}
+              color={boxTextColor}
+              shadow
+              height={fitSegmentDateHeight(segmentDateParts, styles.dateText.fontSize * SEGMENT_DATE_RATIO, collageTextWidth)}
+            />
+          </View>
+        )}
+        {showClock && !isSegmentDigits && (
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={[styles.clockText, { color: boxTextColor }]}>
+            {formatTime()}
+          </Text>
+        )}
+        {showDate && !isSegmentDigits && (
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={[styles.dateText, { color: boxTextColor }]}>
+            {formatDate()}
+          </Text>
+        )}
+      </View>
+    );
+    const collagePlate = (showClock || showDate)
+      ? (isBarStyle ? barPlate : collageBoxPlate)
+      : null;
+
     return (
       <Modal 
         visible={showSlideshow} 
@@ -2303,6 +2446,16 @@ export default function App() {
             activeOpacity={0.3}
           />
           
+          {isCollage ? (
+            <CollageSlideshow
+              photos={selectedPhotos}
+              step={collageStep}
+              clockStyle={isBarStyle ? 'bar' : 'box'}
+              avoidRecent={clockMovement.enabled}
+              fade={transitionEffect !== 'none'}
+              plate={collagePlate}
+            />
+          ) : (
           <View style={styles.slideshowStack}>
             {showBarClock && barLayout.anchor === 'top' && (
               <View pointerEvents="none" style={styles.barClockTopSlot}>{barPlate}</View>
@@ -2352,10 +2505,9 @@ export default function App() {
               <View pointerEvents="none" style={styles.barClockBottomSlot}>{barPlate}</View>
             )}
           </View>
-          
+          )}
 
-
-          {!isBarStyle && (showClock || showDate) && (
+          {!isCollage && !isBarStyle && (showClock || showDate) && (
             <SafeAreaView pointerEvents="none" style={styles.clockSafeArea}>
               <View
                 style={styles.clockMovementArea}
@@ -2388,7 +2540,9 @@ export default function App() {
           )}
             </TouchableOpacity>
 
-            {/* Dedicated ad footer: the slideshow never extends behind it. */}
+            {/* Dedicated ad footer: the slideshow never extends behind it.
+                The collage (paid version) has no ads and uses the whole screen. */}
+            {!isCollage && (
             <View style={[styles.slideshowAdSlot, { height: slideshowAdHeight }]}>
               <AdBanner
                 screenName="slideshow"
@@ -2398,6 +2552,7 @@ export default function App() {
                 }}
               />
             </View>
+            )}
         </LinearGradient>
         </Modal>
     );
@@ -3222,6 +3377,11 @@ export default function App() {
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.10)',
+  },
+  // Collage: the same plate as the box clock, placed by CollageSlideshow.
+  collageClockPlate: {
+    position: 'relative',
+    maxWidth: '100%',
   },
   clockText: {
     color: '#fff',

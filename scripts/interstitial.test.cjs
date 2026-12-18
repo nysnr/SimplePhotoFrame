@@ -32,7 +32,7 @@ const tick = () => new Promise((r) => setImmediate(r));
 
 // Builds a fresh InterstitialManager ("one app launch") sharing `store`
 // (the device's AsyncStorage) with earlier launches.
-function launch({ store = new Map(), devTest = false, enabled = true } = {}) {
+function launch({ store = new Map(), devTest = false, enabled = true, premium = false, premiumLoaded = true } = {}) {
   const ads = [];
   const appState = { currentState: 'active' };
   const overlay = loadSource('utils/overlayState.js');
@@ -84,6 +84,7 @@ function launch({ store = new Map(), devTest = false, enabled = true } = {}) {
       subscribeAttStatus: () => () => {},
     },
     'react-native-google-mobile-ads': gma,
+    '../../utils/premium': { isPremium: () => premium, isPremiumLoaded: () => premiumLoaded },
   });
   const M = mod.InterstitialManager;
   // Loads an ad and fires LOADED.
@@ -237,4 +238,14 @@ test('disabled -> nothing is loaded or shown', async () => {
   await app.M.preload();
   assert.equal(await app.M.showIfReady({ reason: 'settings-close' }), false);
   assert.equal(app.ads.length, 0);
+});
+
+test('paid version (or paid state not read yet) -> no interstitial', async () => {
+  for (const opts of [{ premium: true }, { premiumLoaded: false }]) {
+    const app = launch({ store: seasonedStore(), ...opts });
+    app.mod.setInterstitialScreenGuard(() => true);
+    await app.M.preload();
+    assert.equal(await app.M.showIfReady({ reason: 'settings-close' }), false);
+    assert.equal(app.ads.length, 0);
+  }
 });

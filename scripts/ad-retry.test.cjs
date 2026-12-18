@@ -56,7 +56,7 @@ test('TestFlight profile selects Google test ad units', () => {
   }
 });
 
-function bannerModule({ isPad = false, sdkInit = Promise.resolve() } = {}) {
+function bannerModule({ isPad = false, sdkInit = Promise.resolve(), premium = false } = {}) {
   let mounts = 0;
   let loads = 0;
   const dimensions = isPad ? { width: 1024, height: 1366 } : { width: 390, height: 844 };
@@ -100,6 +100,12 @@ function bannerModule({ isPad = false, sdkInit = Promise.resolve() } = {}) {
     },
     '../../utils/mobileAdsInit': { waitForMobileAdsInit: () => sdkInit },
     '../../utils/adRetryPolicy': loadSource('utils/adRetryPolicy.js'),
+    '../../utils/premium': {
+      isPremium: () => premium,
+      isPremiumLoaded: () => true,
+      loadPremium: async () => premium,
+      subscribePremium: () => () => {},
+    },
     'react-native-google-mobile-ads': {
       BannerAd: Banner,
       BannerAdSize: { ANCHORED_ADAPTIVE_BANNER: 'ANCHORED_ADAPTIVE_BANNER' },
@@ -271,4 +277,16 @@ test('waitAtMost: ads start after the time limit even if the ATT screen is never
   // ATT answered quickly, or the flow failed: no waiting for the limit.
   assert.equal(await init.waitAtMost(Promise.resolve('ok'), init.ATT_WAIT_FOR_ADS_MS), true);
   assert.equal(await init.waitAtMost(Promise.reject(new Error('x')), init.ATT_WAIT_FOR_ADS_MS), true);
+});
+
+test('paid version: no banner is mounted and the slot collapses to 0', async () => {
+  const banner = bannerModule({ premium: true });
+  const heights = [];
+  let root;
+  await act(async () => {
+    root = create(React.createElement(banner.AdBanner, { onHeightChange: (h) => heights.push(h) }));
+  });
+  assert.equal(root.toJSON(), null);
+  assert.equal(banner.getMountCount(), 0);
+  assert.ok(heights.includes(0));
 });
