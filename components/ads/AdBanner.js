@@ -10,6 +10,7 @@ import {
   getTestBannerAdUnitId,
 } from '../../config/adsConfig';
 import { loadDevTestAds, subscribeDevTestAds } from '../../utils/devTestAds';
+import { isPremium, isPremiumLoaded, loadPremium, subscribePremium } from '../../utils/premium';
 import { getAttStatus, subscribeAttStatus } from '../../utils/attManager';
 import { waitForMobileAdsInit } from '../../utils/mobileAdsInit';
 import { getBannerRetryDelayMs } from '../../utils/adRetryPolicy';
@@ -25,7 +26,7 @@ import { getBannerRetryDelayMs } from '../../utils/adRetryPolicy';
  * - App-side periodic refresh (iPad 10 min / iPhone 3 min) which is the single
  *   refresh driver when AdMob's own "auto refresh" is disabled on the ad unit.
  */
-export default function AdBanner({
+function AdBannerInner({
   height,
   bannerSize,
   delayMs = 1200,
@@ -476,4 +477,24 @@ export default function AdBanner({
       )}
     </View>
   );
+}
+
+// Paid version (utils/premium.js): no banner at all, and the slot collapses.
+export default function AdBanner(props) {
+  const [premium, setPremium] = useState(() => isPremium());
+  // Until the stored state is read, request nothing (a purchaser must never
+  // send even one banner request).
+  const [ready, setReady] = useState(() => isPremiumLoaded());
+  useEffect(() => {
+    let alive = true;
+    loadPremium().then((on) => { if (alive) { setPremium(!!on); setReady(true); } });
+    const unsubscribe = subscribePremium((on) => { if (alive) setPremium(!!on); });
+    return () => { alive = false; unsubscribe(); };
+  }, []);
+  const { onHeightChange } = props;
+  useEffect(() => {
+    if (premium) onHeightChange?.(0);
+  }, [premium, onHeightChange]);
+  if (premium || !ready) return null;
+  return <AdBannerInner {...props} />;
 }
