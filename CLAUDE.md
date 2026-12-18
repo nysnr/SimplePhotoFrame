@@ -54,6 +54,7 @@ npx expo install <package>   # npm install ではなくこちらで追加する
 
 - 1.0.14（ビルド53）を 2026-12-15 に審査へ提出（手動リリース。承認後に自分で公開する）。TestFlight で「Ads SDK: done」、Mobile Ads・Unity・Vungle の3つが Ready を確認済み。新機能の文章は `release-notes/1.0.14.md`。
 - 1.0.14 の修正: 広告 SDK の初期化が一度も動いていなかった不具合を修正。`mod.default?.mobileAds` を探していたが、react-native-google-mobile-ads 16.x の書き出しは `default` と `MobileAds` だけなので、`initialize()` も `setRequestConfiguration()` も呼ばれていなかった（Ad Inspector の Adapters が「No Adapters Found」になる原因）。初期化は `utils/mobileAdsInit.js` に移し、バナーは初期化の完了を待ってから読み込む。ヘルプの「バージョン」を7回タップすると、開発者用の欄（初期化結果、アダプタごとの状態、Ad Inspector を開くボタン）が出る。
+  - 次の版で修正（PR #8）: 1.0.14 では広告の初期化が ATT の画面の流れの後に始まるため、説明画面や設定への案内画面で誰もボタンを押さないと、その起動中はバナーが1件もリクエストしない。次の版では ATT の画面を最大15秒（`ATT_WAIT_FOR_ADS_MS`）だけ待って初期化を始める。2026-12-18 の AdMob では 1.0.14 もリクエスト 11件・マッチ率 100% で、全面的には止まっていない。
   - 既知の不具合（次の版で直す）: 開発者用の欄の「Open Ad Inspector」は、ヘルプ画面（Modal）の裏に出ようとして表示されない。2回目は「already open」（エラー17）。当面はアプリを完全に終了し、最初の画面で AdMob 管理画面のジェスチャーで開く。
 - 年齢区分の新しい質問（位置情報の共有など、期限 2027-01-15）は、1.0.14 の公開後に回答する（答えは「いいえ」、ほかは今のまま）。
 - 1.0.14 の新機能: 時計・日付の「数字のスタイル」に「7セグメント」を追加（`components/SevenSegmentDisplay.js`、`utils/sevenSegment.js`）。ボックス型・バー型のどちらでも使える。7セグメントのときは、日付を端末の言語にかかわらず英語表記（`12-16-2026 WED` の形、曜日は3文字で、14セグメント表示）にする。桁はすべて同じ幅で、秒や日付が変わっても表示の幅は変わらない。

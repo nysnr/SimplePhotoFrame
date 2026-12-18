@@ -39,6 +39,8 @@ import { runAttFlow } from './utils/attManager';
 import { startUpdateChecks } from './utils/updateCheck';
 import {
   initializeMobileAds,
+  waitAtMost,
+  ATT_WAIT_FOR_ADS_MS,
   getMobileAdsInitState,
   subscribeMobileAdsInit,
   openAdInspector,
@@ -940,17 +942,22 @@ export default function App() {
       // Ads disabled: skip ATT prompt and AdMob SDK initialization entirely so
       // the app sends no requests to Google at all.
       if (ENABLE_ADS) {
-        try {
-          await runAttFlow({ language: currentLanguage });
-        } catch (e) {
+        const attFlow = runAttFlow({ language: currentLanguage }).catch((e) => {
           devWarn('[ATT] flow failed', e);
-        }
+        });
+        // Normally the ATT answer comes first, so the first ad request can use
+        // it. But the ATT screens wait for a tap, and nobody may be there:
+        // initialise ads after ATT_WAIT_FOR_ADS_MS at the latest.
+        await waitAtMost(attFlow, ATT_WAIT_FOR_ADS_MS);
         if (disposed) return;
         try {
           await initializeMobileAds();
         } catch (e) {
           devWarn('[Ads] initialize failed', e);
         }
+        if (disposed) return;
+        // The update prompt below must not open on top of the ATT screens.
+        await attFlow;
         if (disposed) return;
       }
       try {

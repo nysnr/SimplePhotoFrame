@@ -249,3 +249,26 @@ test('initializeMobileAds reports failure instead of silently skipping', async (
   assert.equal(state.status, 'failed');
   assert.match(state.error, /MobileAds export not found/);
 });
+
+test('waitAtMost: ads start after the time limit even if the ATT screen is never answered', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const init = loadSource('utils/mobileAdsInit.js', {
+    '../config/adsConfig': { AD_TEST_DEVICE_IDS: [] },
+    'react-native-google-mobile-ads': {},
+  });
+  assert.equal(init.ATT_WAIT_FOR_ADS_MS, 15_000);
+
+  // ATT screen left open: never settles.
+  let settled = null;
+  init.waitAtMost(new Promise(() => {}), init.ATT_WAIT_FOR_ADS_MS).then((v) => { settled = v; });
+  t.mock.timers.tick(14_999);
+  await Promise.resolve();
+  assert.equal(settled, null, 'still waiting just before the limit');
+  t.mock.timers.tick(1);
+  await Promise.resolve();
+  assert.equal(settled, false, 'gives up waiting at the limit');
+
+  // ATT answered quickly, or the flow failed: no waiting for the limit.
+  assert.equal(await init.waitAtMost(Promise.resolve('ok'), init.ATT_WAIT_FOR_ADS_MS), true);
+  assert.equal(await init.waitAtMost(Promise.reject(new Error('x')), init.ATT_WAIT_FOR_ADS_MS), true);
+});
